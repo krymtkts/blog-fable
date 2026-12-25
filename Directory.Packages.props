@@ -19,10 +19,10 @@
     <PackageVersion Include="Fake.Core.Process" Version="6.2.0" />
     <PackageVersion Include="Fake.DotNet.Cli" Version="6.2.0" />
     <PackageVersion Include="Fake.JavaScript.Npm" Version="6.2.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
-    <PackageVersion Include="Suave" Version="4.5.1" />
+    <PackageVersion Include="Suave" Version="4.5.3" />
     <PackageVersion Include="YoloDev.Expecto.TestSdk" Version="0.16.1" />
   </ItemGroup>
   <!-- NOTE: Security pins for transitive dependencies of Fake.DotNet.Cli. -->
