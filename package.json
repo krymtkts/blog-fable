@@ -23,8 +23,8 @@
     "ts2fable": "^0.7.1"
   },
   "dependencies": {
-    "highlight.js": "^11.12.0",
-    "marked": "^18.4.1",
+    "highlight.js": "^11.13.0",
+    "marked": "^18.4.4",
     "marked-footnote": "^1.4.0",
     "marked-highlight": "^2.2.4",
     "react": "^19.3.1",
