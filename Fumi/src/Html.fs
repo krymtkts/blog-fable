@@ -1,10 +1,13 @@
 namespace Fumi
 
-type HtmlAttribute = Value of name: string * value: string
+type HtmlAttribute =
+    | Value of name: string * value: string
+    | Boolean of name: string * enabled: bool
 
 type HtmlNode =
     | Text of string
     | Element of name: string * attributes: HtmlAttribute list * children: HtmlNode list
+    | VoidElement of name: string * attributes: HtmlAttribute list
 
 module Html =
     let private escapeText (text: string) =
@@ -16,17 +19,22 @@ module Html =
     let private serializeAttribute =
         function
         | Value(name, value) -> $" {name}=\"{escapeAttributeValue value}\""
+        | Boolean(name, true) -> $" {name}"
+        | Boolean(_, false) -> ""
+
+    let private serializeAttributes attributes =
+        attributes |> List.map serializeAttribute |> String.concat ""
 
     let rec private serializeNode =
         function
         | Text text -> escapeText text
         | Element(name, attributes, children) ->
-            let serializedAttributes =
-                attributes |> List.map serializeAttribute |> String.concat ""
+            let serializedAttributes = serializeAttributes attributes
 
             let serializedChildren = children |> List.map serializeNode |> String.concat ""
 
             $"<{name}{serializedAttributes}>{serializedChildren}</{name}>"
+        | VoidElement(name, attributes) -> $"<{name}{serializeAttributes attributes}>"
 
     let serialize (nodes: HtmlNode list) =
         nodes |> List.map serializeNode |> String.concat ""

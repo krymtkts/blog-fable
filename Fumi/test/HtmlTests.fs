@@ -43,4 +43,18 @@ let tests =
                 "Nested elements should serialize recursively in child order"
                 "<div id=\"root\"><p>one</p><p>two</p></div>"
         }
+        test "void element serializes without a closing tag or slash" {
+            Html.serialize [
+                VoidElement("input", [ Value("type", "checkbox"); Boolean("checked", true) ])
+            ]
+            |> Expect.equal "Void elements should not have a closing tag or slash" "<input type=\"checkbox\" checked>"
+        }
+        test "false boolean attributes are omitted" {
+            Html.serialize [
+                Element("button", [ Boolean("disabled", true); Boolean("autofocus", false) ], [ Text "go" ])
+            ]
+            |> Expect.equal
+                "True boolean attributes should be bare and false attributes omitted"
+                "<button disabled>go</button>"
+        }
     ]
