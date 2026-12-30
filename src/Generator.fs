@@ -2,6 +2,7 @@ module StaticWebGenerator
 
 open Common
 open Feliz
+open FrameData
 
 open Booklog
 
@@ -147,23 +148,7 @@ module Generation =
 
         tagsContent, tagPageContents, locs
 
-    type UseSitemap =
-        | Yes of string
-        | No
-
-    type NavItem =
-        {
-            text: string
-            path: string
-            sitemap: UseSitemap
-        }
-
-    type Nav =
-        | Title of NavItem
-        | Link of NavItem
-        | Search
-
-    let generateNavbar pathRoot (navs: Nav list) =
+    let generateNavSitemap pathRoot (navs: Nav list) =
         let toSitemap =
             function
             | Title navi
@@ -179,57 +164,7 @@ module Generation =
                 | No -> None
             | Search -> None
 
-        navs
-        |> List.map (function
-            | Title navi ->
-                liA $"%s{pathRoot}%s{navi.path}"
-                <| Element(navi.text, Html.p [ prop.text navi.text ])
-            | Link navi -> liA $"%s{pathRoot}%s{navi.path}" <| Text navi.text
-            | Search ->
-                Html.li [
-                    HtmlHelper.createElement "pagefind-config" [
-                        prop.custom ("bundle-path", $"%s{pathRoot}/pagefind/")
-                        prop.custom ("base-url", $"%s{pathRoot}/")
-                        prop.custom ("lang", "en")
-                        prop.custom ("faceted", "true")
-                    ]
-                    HtmlHelper.createElement "pagefind-modal-trigger" [
-                        prop.custom ("shortcut", "/")
-                        prop.custom ("compact", "true")
-                    ]
-                    HtmlHelper.createElement "pagefind-modal" [
-                        prop.children [
-                            HtmlHelper.createElement "pagefind-modal-header" [
-                                prop.children [ HtmlHelper.createElement "pagefind-input" [] ]
-                            ]
-                            HtmlHelper.createElement "pagefind-modal-body" [
-                                prop.children [
-                                    HtmlHelper.createElement "pagefind-filter-dropdown" [
-                                        prop.custom ("filter", "section")
-                                        prop.custom ("label", "Section")
-                                        prop.custom ("single-select", "true")
-                                    ]
-                                    HtmlHelper.createElement "pagefind-filter-dropdown" [
-                                        prop.custom ("filter", "tag")
-                                        prop.custom ("label", "Tag")
-                                    ]
-                                    HtmlHelper.createElement "pagefind-summary" []
-                                    HtmlHelper.createElement "pagefind-results" []
-                                ]
-                            ]
-                            HtmlHelper.createElement "pagefind-modal-footer" [
-                                prop.children [ HtmlHelper.createElement "pagefind-keyboard-hints" [] ]
-                            ]
-                        ]
-                    ]
-                ]),
         navs |> Seq.choose toSitemap
-
-    type MetaContent = { name: string; content: string }
-
-    let generateMetaContents (metas: MetaContent list) =
-        metas
-        |> List.map (fun meta -> Html.meta [ prop.name meta.name; prop.content meta.content ])
 
     let generate404 =
         [
@@ -1145,10 +1080,9 @@ let private buildHighlightStyle opts =
 let render (opts: RenderOptions) =
     promise {
         let feed, navs = buildNavList opts
-        let navItems, navSitemap = generateNavbar opts.pathRoot navs
+        let navSitemap = generateNavSitemap opts.pathRoot navs
         let jsInjection, scripts = buildBundledScripts opts
         let highlightInjection, highlightStyle = buildHighlightStyle opts
-        let additionalMetaContents = generateMetaContents opts.additionalMetaContents
         let llmOutput = createLlmOutput opts.llms
 
         let site: PathConfiguration =
@@ -1163,7 +1097,8 @@ let render (opts: RenderOptions) =
         let conf: FrameConfiguration =
             {
                 lang = opts.lang
-                navItems = navItems
+                pathRoot = opts.pathRoot
+                navItems = navs
                 name = opts.siteName
                 title = opts.siteName
                 author = None
@@ -1176,7 +1111,7 @@ let render (opts: RenderOptions) =
                 pagefindStyle = RenderOptions.pagefindStylePath opts
                 pagefindScript = RenderOptions.pagefindScriptPath opts
                 scriptInjection = jsInjection
-                additionalMetaContents = additionalMetaContents
+                additionalMetaContents = opts.additionalMetaContents
                 pagefindSection = None
                 llms = opts.llms
                 llmLinks = None

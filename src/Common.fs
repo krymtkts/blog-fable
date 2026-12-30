@@ -571,7 +571,8 @@ module Component =
     type FrameConfiguration =
         {
             lang: string
-            navItems: ReactElement list
+            pathRoot: string
+            navItems: FrameData.Nav list
             name: string
             title: string
             author: string option
@@ -584,7 +585,7 @@ module Component =
             pagefindStyle: string
             pagefindScript: string
             scriptInjection: string list
-            additionalMetaContents: ReactElement list
+            additionalMetaContents: FrameData.MetaContent list
             pagefindSection: string option
             llms: bool
             llmLinks: LlmLinks option
@@ -615,7 +616,53 @@ module Component =
                 ]
             ]
 
-        let navbar = Html.ul [ prop.children (conf.navItems @ themeSelector) ]
+        let navbarItems =
+            conf.navItems
+            |> List.map (function
+                | FrameData.Title navi ->
+                    liA $"%s{conf.pathRoot}%s{navi.path}"
+                    <| Element(navi.text, Html.p [ prop.text navi.text ])
+                | FrameData.Link navi -> liA $"%s{conf.pathRoot}%s{navi.path}" <| Text navi.text
+                | FrameData.Search ->
+                    Html.li [
+                        HtmlHelper.createElement "pagefind-config" [
+                            prop.custom ("bundle-path", $"%s{conf.pathRoot}/pagefind/")
+                            prop.custom ("base-url", $"%s{conf.pathRoot}/")
+                            prop.custom ("lang", "en")
+                            prop.custom ("faceted", "true")
+                        ]
+                        HtmlHelper.createElement "pagefind-modal-trigger" [
+                            prop.custom ("shortcut", "/")
+                            prop.custom ("compact", "true")
+                        ]
+                        HtmlHelper.createElement "pagefind-modal" [
+                            prop.children [
+                                HtmlHelper.createElement "pagefind-modal-header" [
+                                    prop.children [ HtmlHelper.createElement "pagefind-input" [] ]
+                                ]
+                                HtmlHelper.createElement "pagefind-modal-body" [
+                                    prop.children [
+                                        HtmlHelper.createElement "pagefind-filter-dropdown" [
+                                            prop.custom ("filter", "section")
+                                            prop.custom ("label", "Section")
+                                            prop.custom ("single-select", "true")
+                                        ]
+                                        HtmlHelper.createElement "pagefind-filter-dropdown" [
+                                            prop.custom ("filter", "tag")
+                                            prop.custom ("label", "Tag")
+                                        ]
+                                        HtmlHelper.createElement "pagefind-summary" []
+                                        HtmlHelper.createElement "pagefind-results" []
+                                    ]
+                                ]
+                                HtmlHelper.createElement "pagefind-modal-footer" [
+                                    prop.children [ HtmlHelper.createElement "pagefind-keyboard-hints" [] ]
+                                ]
+                            ]
+                        ]
+                    ])
+
+        let navbar = Html.ul [ prop.children (navbarItems @ themeSelector) ]
 
         let pagefindSection =
             conf.pagefindSection
@@ -654,7 +701,8 @@ module Component =
                         Html.link [ prop.rel "stylesheet"; prop.type' "text/css"; prop.href conf.highlightStyle ]
                     ]
                     @ llmLinks
-                    @ conf.additionalMetaContents
+                    @ (conf.additionalMetaContents
+                       |> List.map (fun meta -> Html.meta [ prop.name meta.name; prop.content meta.content ]))
                 )
                 Html.body [
                     Html.nav [ prop.className "tabs"; prop.children [ navbar ] ]
