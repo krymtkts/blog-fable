@@ -19,4 +19,28 @@ let tests =
             Html.serialize [ Text "A & B < C > D" ]
             |> Expect.equal "Text markup characters should be escaped" "A &amp; B &lt; C &gt; D"
         }
+        test "regular element serializes its tag and children" {
+            Html.serialize [ Element("p", [], [ Text "hello" ]) ]
+            |> Expect.equal "Regular elements should serialize their tag and children" "<p>hello</p>"
+        }
+        test "element attributes preserve order and escape values" {
+            Html.serialize [
+                Element("a", [ Value("href", "/path?a=1&b=2"); Value("title", "a < & \"quote\" >") ], [ Text "link" ])
+            ]
+            |> Expect.equal
+                "Attribute order should be preserved and values escaped"
+                "<a href=\"/path?a=1&amp;b=2\" title=\"a &lt; &amp; &quot;quote&quot; &gt;\">link</a>"
+        }
+        test "nested elements serialize in child order" {
+            Html.serialize [
+                Element(
+                    "div",
+                    [ Value("id", "root") ],
+                    [ Element("p", [], [ Text "one" ]); Element("p", [], [ Text "two" ]) ]
+                )
+            ]
+            |> Expect.equal
+                "Nested elements should serialize recursively in child order"
+                "<div id=\"root\"><p>one</p><p>two</p></div>"
+        }
     ]
