@@ -5,6 +5,7 @@ type HtmlAttribute =
     | Boolean of name: string * enabled: bool
 
 type HtmlNode =
+    | Doctype
     | Text of string
     | Element of name: string * attributes: HtmlAttribute list * children: HtmlNode list
     | VoidElement of name: string * attributes: HtmlAttribute list
@@ -27,6 +28,7 @@ module Html =
 
     let rec private serializeNode =
         function
+        | Doctype -> "<!DOCTYPE html>"
         | Text text -> escapeText text
         | Element(name, attributes, children) ->
             let serializedAttributes = serializeAttributes attributes

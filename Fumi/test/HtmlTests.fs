@@ -57,4 +57,8 @@ let tests =
                 "True boolean attributes should be bare and false attributes omitted"
                 "<button disabled>go</button>"
         }
+        test "doctype serializes before the HTML root element" {
+            Html.serialize [ Doctype; Element("html", [], []) ]
+            |> Expect.equal "Doctype should serialize before the HTML root element" "<!DOCTYPE html><html></html>"
+        }
     ]
