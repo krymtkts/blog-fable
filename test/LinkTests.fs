@@ -111,6 +111,48 @@ let private internalLinks =
                 if not (Set.contains fragment availableTargets) then
                     failures.Add $"%s{source}: %s{path}#%s{fragment} has no matching fragment target"
 
+        let! response = page.GotoAndCheck $"%s{baseUrl}/404.html"
+
+        match response with
+        | Error message -> failtest message
+        | Ok _ -> ()
+
+        let navigation = page.Locator "nav.tabs"
+
+        let! titleLinkCount =
+            navigation.Locator("a[href='/blog-fable/index.html'][title='Blog Fable']").CountAsync()
+
+        Expect.equal 1 titleLinkCount "The frame should render the titled home link"
+
+        let! archivesLinkCount =
+            navigation.Locator("a[href='/blog-fable/archives.html'][title='Archives']").CountAsync()
+
+        Expect.equal 1 archivesLinkCount "The frame should render the archives link"
+
+        let! searchConfigCount = navigation.Locator("pagefind-config").CountAsync()
+        Expect.equal 1 searchConfigCount "The frame should render the Pagefind configuration"
+
+        let! searchBaseUrl =
+            navigation.Locator("pagefind-config").GetAttributeAsync "base-url"
+
+        Expect.equal
+            (Some "/blog-fable/")
+            (Option.ofObj searchBaseUrl)
+            "The Pagefind base URL should match the site root"
+
+        let! tagFilterCount =
+            navigation.Locator("pagefind-filter-dropdown[filter='tag']").CountAsync()
+
+        Expect.equal 1 tagFilterCount "The frame should render the tag filter"
+
+        let! description =
+            page.Locator("head > meta[name='description']").GetAttributeAsync "content"
+
+        Expect.equal
+            (Some "A small Fable app project to generate static pages")
+            (Option.ofObj description)
+            "The 404 page should keep the configured description"
+
         if failures.Count > 0 then
             failtestf "Broken internal links:\n%s" (String.concat "\n" failures)
     }
