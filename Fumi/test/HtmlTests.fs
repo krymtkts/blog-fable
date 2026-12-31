@@ -61,4 +61,25 @@ let tests =
             Html.serialize [ Doctype; Element("html", [], []) ]
             |> Expect.equal "Doctype should serialize before the HTML root element" "<!DOCTYPE html><html></html>"
         }
+        test "typed tag helpers serialize standard elements" {
+            Html.serialize [
+                Html.h1 [] [ Html.text "404 Page not found" ]
+                Html.p [] [ Html.text "Try again" ]
+            ]
+            |> Expect.equal
+                "Typed tag helpers should preserve their HTML elements and text"
+                "<h1>404 Page not found</h1><p>Try again</p>"
+        }
+        test "typed attribute helpers serialize named attributes" {
+            Html.serialize [
+                Html.a [
+                    Html.Attr.className "button"
+                    Html.Attr.href "/home"
+                    Html.Attr.data "theme" "light"
+                ] [ Html.text "Home" ]
+            ]
+            |> Expect.equal
+                "Typed attribute helpers should preserve their HTML attributes"
+                "<a class=\"button\" href=\"/home\" data-theme=\"light\">Home</a>"
+        }
     ]
