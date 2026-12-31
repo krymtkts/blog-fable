@@ -30,13 +30,14 @@ runs:
       run: npm run build
     - name: Check formatting
       shell: bash
-      run: dotnet fantomas check ./src ./test ./RunDevServer.fsx
+      run: dotnet fantomas check ./src ./test ./Fumi ./RunDevServer.fsx
     - name: Install Playwright
       shell: pwsh
       run: |
         dotnet build ./test/test.fsproj
         ./test/bin/Debug/*/playwright.ps1 install --with-deps chromium
-    - name: Snapshot tests
+    - name: Test all projects
       shell: bash
+      # NOTE: Run from the solution root so the Fumi and integration test projects are both discovered.
       # NOTE: Simplify test command to prevent no zero tests ran in MTP v2.
       run: dotnet test

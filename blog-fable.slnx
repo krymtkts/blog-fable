@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="src/App.fsproj" />
+  <Project Path="Fumi/src/Fumi.fsproj" />
+  <Project Path="Fumi/test/Fumi.Tests.fsproj" />
   <Project Path="test/test.fsproj" />
 </Solution>
