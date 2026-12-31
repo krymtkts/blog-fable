@@ -57,6 +57,57 @@ let private internalLinks =
             | Error message -> failtest message
             | Ok _ -> ()
 
+            if path = "pages/sampla-page.html" then
+                let! titleCodeCount = page.Locator("h1.title code").CountAsync()
+
+                titleCodeCount
+                |> Expecto.Flip.Expect.equal "The page title should preserve inline code" 1
+
+                let! subtitleClass = page.Locator("p.subtitle").GetAttributeAsync "class"
+
+                Expect.equal
+                    (Some "subtitle is-4")
+                    (Option.ofObj subtitleClass)
+                    "The page subtitle should keep its Bulma classes"
+
+                let! subtitleEmphasisCount = page.Locator("p.subtitle em").CountAsync()
+
+                subtitleEmphasisCount
+                |> Expecto.Flip.Expect.equal "The page subtitle should preserve emphasis" 1
+
+                let! tagCount =
+                    page.Locator(".tags a.tag.is-medium[data-pagefind-filter='tag']").CountAsync()
+
+                tagCount
+                |> Expecto.Flip.Expect.equal "The page should keep its Pagefind tag links" 2
+
+                let! description =
+                    page.Locator("head > meta[name='description']").GetAttributeAsync "content"
+
+                Option.ofObj description
+                |> Expecto.Flip.Expect.equal
+                    "The page should keep its generated description"
+                    (Some
+                        "Posts have front matter. The front matter feature is same as post&#39;s one. The front matter for this post is as fol...")
+
+            if path = "posts/2023-03-01-sample-post.html" then
+                let! previousClass = page.Locator("a.prev.button").GetAttributeAsync "class"
+
+                Expect.equal (Some "prev button") (Option.ofObj previousClass) "Previous post button classes"
+
+                let! nextClass = page.Locator("a.next.button").GetAttributeAsync "class"
+
+                Expect.equal (Some "next button") (Option.ofObj nextClass) "Next post button classes"
+
+                let! description =
+                    page.Locator("head > meta[name='description']").GetAttributeAsync "content"
+
+                Option.ofObj description
+                |> Expecto.Flip.Expect.equal
+                    "The post should keep its generated description"
+                    (Some
+                        "Posts have front matter. Front matter written in YAML. The front matter for this post is as follows. ---title: Sample...")
+
             let! anchors = page.Locator("a[href]").AllAsync()
 
             let! (hrefs: (string | null) array) =

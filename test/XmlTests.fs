@@ -78,6 +78,14 @@ let private rss =
                 |> List.find (fun item -> value "link" item = siteUrl + "/posts/2023-03-01-sample-post.html")
 
             Expect.equal (value "title" sample) "Sample post - subtitle" "RSS should preserve subtitles"
+
+            let description = value "description" sample
+
+            Expect.isTrue
+                (description.StartsWith("<div class=\"section\"><p>Posts have front matter.", StringComparison.Ordinal)
+                 && description.Contains "Front matter written in YAML."
+                 && description.Contains "<pre><code class=\"language-yaml\">")
+                "RSS description should preserve the section wrapper and Marked HTML"
         }
 
 let private sitemap =
