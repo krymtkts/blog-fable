@@ -9,23 +9,64 @@ type HtmlAttribute =
 type HtmlNode =
     | Doctype
     | Text of string
+    | Raw of string
     | Element of name: string * attributes: HtmlAttribute list * children: HtmlNode list
     | VoidElement of name: string * attributes: HtmlAttribute list
 
+[<RequireQualifiedAccess>]
+type HtmlProperty =
+    | Attribute of HtmlAttribute
+    | Node of HtmlNode
+
 module Html =
-    let private element name attributes children =
-        HtmlNode.Element(name, attributes, children)
+    let private splitProperties properties =
+        let attributes =
+            properties
+            |> List.choose (function
+                | HtmlProperty.Attribute attribute -> Some attribute
+                | _ -> None)
 
-    let private voidElement name attributes = HtmlNode.VoidElement(name, attributes)
+        let children =
+            properties
+            |> List.choose (function
+                | HtmlProperty.Node node -> Some node
+                | _ -> None)
 
-    let text value = HtmlNode.Text value
+        attributes, children
 
-    let customElement name attributes children = element name attributes children
+    let private element name properties =
+        let attributes, children = splitProperties properties
+
+        HtmlProperty.Node(HtmlNode.Element(name, attributes, children))
+
+    let private voidElement name properties =
+        let attributes, children = splitProperties properties
+
+        if not (List.isEmpty children) then
+            invalidArg "properties" "Void elements cannot have child nodes."
+
+        HtmlProperty.Node(HtmlNode.VoidElement(name, attributes))
+
+    let node node = HtmlProperty.Node node
+
+    let text value = HtmlNode.Text value |> node
+
+    /// NOTE: This bypasses escaping and is an interop escape hatch for trusted HTML from other renderers.
+    /// The blog-fable use is temporary and should move to Fumi nodes when its Markdown renderer supports inline titles.
+    let raw value = HtmlNode.Raw value |> node
+
+    let doctype = HtmlNode.Doctype |> node
+
+    let customElement name properties = element name properties
 
     module Attr =
-        let private htmlAttribute name content = HtmlAttribute.Value(name, content)
+        let private htmlAttribute name content =
+            HtmlAttribute.Value(name, content) |> HtmlProperty.Attribute
 
         let custom = htmlAttribute
+
+        let boolean name enabled =
+            HtmlAttribute.Boolean(name, enabled) |> HtmlProperty.Attribute
 
         let data name content = htmlAttribute $"data-%s{name}" content
 
@@ -67,6 +108,10 @@ module Html =
 
     let h1 = element "h1"
 
+    let h2 = element "h2"
+
+    let h3 = element "h3"
+
     let p = element "p"
 
     let div = element "div"
@@ -106,6 +151,7 @@ module Html =
         function
         | HtmlNode.Doctype -> "<!DOCTYPE html>"
         | HtmlNode.Text text -> escapeText text
+        | HtmlNode.Raw html -> html
         | HtmlNode.Element(name, attributes, children) ->
             let serializedAttributes = serializeAttributes attributes
 
@@ -114,5 +160,9 @@ module Html =
             $"<{name}{serializedAttributes}>{serializedChildren}</{name}>"
         | HtmlNode.VoidElement(name, attributes) -> $"<{name}{serializeAttributes attributes}>"
 
-    let serialize (nodes: HtmlNode list) =
-        nodes |> List.map serializeNode |> String.concat ""
+    let serialize (properties: HtmlProperty list) =
+        properties
+        |> List.map (function
+            | HtmlProperty.Node node -> serializeNode node
+            | HtmlProperty.Attribute _ -> invalidArg "properties" "Root properties must be nodes.")
+        |> String.concat ""

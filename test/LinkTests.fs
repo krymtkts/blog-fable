@@ -7,6 +7,23 @@ open Expecto
 open Microsoft.Playwright
 open TestHelpers
 
+let private handlerScriptsAreInsideHead =
+    test "Injected handler scripts render inside the head" {
+        for path in [ "archives.html"; "tags.html"; "tags/markdown.html" ] do
+            let html = File.ReadAllText(Path.Combine(outputRoot, path))
+            let headStart = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase)
+            let handlerScript = html.IndexOf("/js/handler.js", StringComparison.Ordinal)
+
+            let headEnd =
+                if headStart < 0 then
+                    -1
+                else
+                    html.IndexOf("</head>", headStart, StringComparison.OrdinalIgnoreCase)
+
+            (headStart >= 0 && handlerScript > headStart && handlerScript < headEnd)
+            |> Expecto.Flip.Expect.equal $"The handler script should be inside the head of %s{path}" true
+    }
+
 let private internalLinks =
     testTask "Generated internal links resolve to pages and fragment targets" {
         use! (server: DevServer) = DevServer.StartAsync()
@@ -111,6 +128,30 @@ let private internalLinks =
                 if not (Set.contains fragment availableTargets) then
                     failures.Add $"%s{source}: %s{path}#%s{fragment} has no matching fragment target"
 
+        let! tagResponse = page.GotoAndCheck $"%s{baseUrl}/tags/markdown.html"
+
+        match tagResponse with
+        | Error message -> failtest message
+        | Ok _ -> ()
+
+        let titleLink =
+            page.Locator $"a[href='%s{server.Root}/posts/2023-02-01-about-markdown-parser.html']"
+
+        let! titleLinkCount = titleLink.CountAsync()
+
+        titleLinkCount
+        |> Expecto.Flip.Expect.equal "The Markdown tag page should contain the post title link" 1
+
+        let! inlineCodeCount = titleLink.Locator("code").CountAsync()
+
+        inlineCodeCount
+        |> Expecto.Flip.Expect.equal "The post title should preserve its inline code markup" 1
+
+        let! inlineCodeText = titleLink.Locator("code").InnerTextAsync()
+
+        inlineCodeText
+        |> Expecto.Flip.Expect.equal "The inline code should preserve the title text" "code sample"
+
         let! response = page.GotoAndCheck $"%s{baseUrl}/404.html"
 
         match response with
@@ -157,4 +198,4 @@ let private internalLinks =
             failtestf "Broken internal links:\n%s" (String.concat "\n" failures)
     }
 
-let tests = testList "Links" [ internalLinks ]
+let tests = testList "Links" [ handlerScriptsAreInsideHead; internalLinks ]
