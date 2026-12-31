@@ -5,7 +5,7 @@ open Microsoft.Playwright
 open TestHelpers
 
 let private selectionPersists =
-    testTask "Theme selection persists across reloads and system mode follows the browser preference" {
+    testTask "Theme selection persists across pages and system mode follows the browser preference" {
         use! (server: DevServer) = DevServer.StartAsync()
         use! (browser: TestBrowser) = TestBrowser.StartAsync()
         let page = browser.Page
@@ -50,6 +50,19 @@ let private selectionPersists =
                 do! assertTheme systemTheme mode
                 let! _ = page.ReloadAsync()
                 do! assertTheme systemTheme mode
+
+        let! response404 = page.GotoAndCheck $"%s{server.BaseUrl}/404.html"
+
+        match response404 with
+        | Result.Error message -> failtest message
+        | Result.Ok _ -> ()
+
+        do! page.WaitForLoadStateAsync(LoadState.Load)
+        do! page.GetByTitle("Light theme", PageGetByTitleOptions(Exact = true)).ClickAsync()
+        do! assertTheme "dark" (Some "light")
+
+        let! _ = page.ReloadAsync()
+        do! assertTheme "dark" (Some "light")
     }
 
 let tests = testList "Theme" [ selectionPersists ]
