@@ -7,6 +7,23 @@ open Expecto
 open Microsoft.Playwright
 open TestHelpers
 
+let private handlerScriptsAreInsideHead =
+    test "Injected handler scripts render inside the head" {
+        for path in [ "archives.html"; "tags.html"; "tags/markdown.html" ] do
+            let html = File.ReadAllText(Path.Combine(outputRoot, path))
+            let headStart = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase)
+            let handlerScript = html.IndexOf("/js/handler.js", StringComparison.Ordinal)
+
+            let headEnd =
+                if headStart < 0 then
+                    -1
+                else
+                    html.IndexOf("</head>", headStart, StringComparison.OrdinalIgnoreCase)
+
+            (headStart >= 0 && handlerScript > headStart && handlerScript < headEnd)
+            |> Expecto.Flip.Expect.equal $"The handler script should be inside the head of %s{path}" true
+    }
+
 let private internalLinks =
     testTask "Generated internal links resolve to pages and fragment targets" {
         use! (server: DevServer) = DevServer.StartAsync()
@@ -181,4 +198,4 @@ let private internalLinks =
             failtestf "Broken internal links:\n%s" (String.concat "\n" failures)
     }
 
-let tests = testList "Links" [ internalLinks ]
+let tests = testList "Links" [ handlerScriptsAreInsideHead; internalLinks ]
