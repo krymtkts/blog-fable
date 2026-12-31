@@ -75,7 +75,7 @@ let private navbar (conf: FrameConfiguration) =
 
     Html.ul (items @ [ themeSelector ])
 
-let private head (conf: FrameConfiguration) =
+let private head (conf: FrameConfiguration) (scripts: HtmlProperty list) =
     let author =
         conf.author
         |> Option.map (fun author -> Html.meta [ Html.Attr.name "author"; Html.Attr.content author ])
@@ -100,6 +100,7 @@ let private head (conf: FrameConfiguration) =
 
     Html.head (
         [ Html.title [ Html.text conf.title ]; Html.meta [ Html.Attr.charset "utf-8" ] ]
+        @ scripts
         @ author
         @ [
             Html.meta [ Html.Attr.name "description"; Html.Attr.content conf.description ]
@@ -157,5 +158,5 @@ let frame (conf: FrameConfiguration) (content: HtmlProperty list) =
 
     [
         Html.doctype
-        Html.html ([ Html.Attr.lang conf.lang ] @ scripts @ [ head conf; body; footer ])
+        Html.html ([ Html.Attr.lang conf.lang; head conf scripts; body; footer ])
     ]
