@@ -92,6 +92,8 @@ let private generatedPages =
 
             match response with
             | Result.Error msg -> failwith $"%s{msg}"
+            | Result.Ok(response: Microsoft.Playwright.IResponse) when path = "/xxx.html" ->
+                response.Status |> Expect.equal $"Status code mismatch for %s{url}" 200
             | _ -> ()
 
             let! actual = "html" |> page.Locator |> _.AriaSnapshotAsync()
