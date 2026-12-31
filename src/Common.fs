@@ -477,26 +477,28 @@ module Component =
 
     type NavItem =
         | Text of string
-        | Html of string
         | Element of string * Fable.React.ReactElement
 
     let liA ref (title: NavItem) =
         let children =
             function
             | Text s -> [ prop.title s; prop.text s ]
-            | Html s -> [ prop.dangerouslySetInnerHTML s ]
             | Element(s, el) -> [ prop.title s; prop.children [ el ] ]
 
         Html.li [ Html.a <| prop.href ref :: children title ]
 
-    let tagToLi root tag count =
+    let liAFumi ref children : Fumi.HtmlProperty =
+        Fumi.Html.li [ Fumi.Html.a (Fumi.Html.Attr.href ref :: children) ]
+
+    let tagToLiFumi root tag count =
         let leaf = Directory.leaf $"{tag}.html"
         let title = Regex.Replace(leaf, "\.(md|html)", "")
         let ref = Util.mdToHtml leaf |> Directory.join3 "/" root |> normalizeUrlPath
+        let titleWithCount = $"{title} ({count})"
 
-        liA ref <| Text $"{title} ({count})"
+        liAFumi ref [ Fumi.Html.Attr.title titleWithCount; Fumi.Html.text titleWithCount ]
 
-    let metaToLi root meta =
+    let metaToLiFumi root meta =
         let leaf = Directory.leaf meta.source
 
         let prefix =
@@ -511,7 +513,7 @@ module Component =
 
         let ref = Util.mdToHtml leaf |> Directory.join3 "/" root |> normalizeUrlPath
 
-        liA ref <| Html title
+        liAFumi ref [ Fumi.Html.raw title ]
 
     let header (tagRoot: string) (pubDate: string option) (fm: Parser.FrontMatter option) =
         let date pubDate fmDate =

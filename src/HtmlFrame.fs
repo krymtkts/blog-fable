@@ -151,6 +151,7 @@ let frame (conf: FrameConfiguration) (content: HtmlProperty list) =
 
     let footer =
         Html.footer [
+            Html.Attr.className "footer"
             Html.div [ Html.Attr.className "container"; Html.text $"Copyright © %s{conf.copyright}" ]
         ]
 

@@ -28,19 +28,27 @@ module Generation =
                     let leaf = IO.leaf meta.source
                     leaf.Substring(0, 7))
                 |> Seq.map (fun (yearMonth, metas) ->
-                    let lis = metas |> Seq.map (metaToLi root) |> List.ofSeq
+                    let lis = metas |> Seq.map (metaToLiFumi root) |> List.ofSeq
 
-                    [ Html.li [ Html.h3 $"{yearMonth} ({List.length lis})"; Html.ul lis ] ])
+                    [
+                        Fumi.Html.li [
+                            Fumi.Html.h3 [ Fumi.Html.text $"{yearMonth} ({List.length lis})" ]
+                            Fumi.Html.ul lis
+                        ]
+                    ])
 
-            return Html.ul [ prop.children (List.concat archives) ]
+            return Fumi.Html.ul (List.concat archives)
         }
 
     let private generatePageArchives root (meta: Meta seq) =
         promise {
             let archives =
-                meta |> Seq.sortBy (fun meta -> IO.leaf meta.source) |> Seq.map (metaToLi root)
+                meta
+                |> Seq.sortBy (fun meta -> IO.leaf meta.source)
+                |> Seq.map (metaToLiFumi root)
+                |> List.ofSeq
 
-            return Html.ul [ prop.children archives ]
+            return Fumi.Html.ul archives
         }
 
     type ArchiveDef =
@@ -75,13 +83,13 @@ module Generation =
                             })
 
                     generate $"%s{pathRoot}%s{def.root}" def.metas
-                    |> Promise.map (fun content -> [ Html.h2 def.title; content ], refs))
+                    |> Promise.map (fun content -> [ Fumi.Html.h2 [ Fumi.Html.text def.title ]; content ], refs))
                 |> Promise.all
 
             let a, refs = a |> List.ofSeq |> List.unzip
             let locs = refs |> Seq.concat
 
-            return [ Html.h1 [ prop.text "Archives" ]; Html.ul [ prop.children (List.concat a) ] ], locs
+            return [ Fumi.Html.h1 [ Fumi.Html.text "Archives" ]; Fumi.Html.ul (List.concat a) ], locs
         }
 
     type TagDef =
@@ -116,9 +124,9 @@ module Generation =
             let tags =
                 tagAndPage
                 |> Map.toList
-                |> List.map (fun (tag, metas) -> Component.tagToLi def.tagRoot tag <| List.length metas)
+                |> List.map (fun (tag, metas) -> Component.tagToLiFumi def.tagRoot tag <| List.length metas)
 
-            [ Html.h2 def.title; Html.ul [ prop.children tags ] ]
+            [ Fumi.Html.h2 [ Fumi.Html.text def.title ]; Fumi.Html.ul tags ]
 
         let tagPageContents =
             tagAndPage
@@ -132,9 +140,13 @@ module Generation =
                             | Post _ -> def.postRoot
                             | Page -> def.pageRoot
 
-                        metaToLi parent meta)
+                        metaToLiFumi parent meta)
 
-                tag, [ Html.h2 $"{tag} ({List.length metas})"; Html.ul lis ])
+                tag,
+                [
+                    Fumi.Html.h2 [ Fumi.Html.text $"{tag} ({List.length metas})" ]
+                    Fumi.Html.ul lis
+                ])
 
         let locs: Xml.SiteLocation seq =
             tagAndPage
@@ -590,12 +602,12 @@ module Rendering =
 
             let content =
                 archives
-                |> frame
+                |> HtmlFrame.frame
                     { conf with
                         title = $"%s{conf.title} - Archives"
                         url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
                     }
-                |> Parser.parseReactStaticHtml
+                |> Fumi.Html.serialize
 
             printfn $"Writing archives %s{dest}..."
 
@@ -612,12 +624,12 @@ module Rendering =
 
             let content =
                 tagsContent
-                |> frame
+                |> HtmlFrame.frame
                     { conf with
                         title = title
                         url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
                     }
-                |> Parser.parseReactStaticHtml
+                |> Fumi.Html.serialize
 
             printfn $"Writing tags %s{dest}..."
 
@@ -632,12 +644,12 @@ module Rendering =
 
                     let content =
                         tagPageContent
-                        |> frame
+                        |> HtmlFrame.frame
                             { conf with
                                 title = $"%s{title} - %s{tag}"
                                 url = $"%s{conf.url}%s{site.siteRoot}/%s{parent}/%s{IO.leaf dest}"
                             }
-                        |> Parser.parseReactStaticHtml
+                        |> Fumi.Html.serialize
 
                     IO.writeFile dest content |> Promise.map ignore)
                 |> Promise.all
