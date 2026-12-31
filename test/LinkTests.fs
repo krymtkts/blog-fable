@@ -111,6 +111,30 @@ let private internalLinks =
                 if not (Set.contains fragment availableTargets) then
                     failures.Add $"%s{source}: %s{path}#%s{fragment} has no matching fragment target"
 
+        let! tagResponse = page.GotoAndCheck $"%s{baseUrl}/tags/markdown.html"
+
+        match tagResponse with
+        | Error message -> failtest message
+        | Ok _ -> ()
+
+        let titleLink =
+            page.Locator $"a[href='%s{server.Root}/posts/2023-02-01-about-markdown-parser.html']"
+
+        let! titleLinkCount = titleLink.CountAsync()
+
+        titleLinkCount
+        |> Expecto.Flip.Expect.equal "The Markdown tag page should contain the post title link" 1
+
+        let! inlineCodeCount = titleLink.Locator("code").CountAsync()
+
+        inlineCodeCount
+        |> Expecto.Flip.Expect.equal "The post title should preserve its inline code markup" 1
+
+        let! inlineCodeText = titleLink.Locator("code").InnerTextAsync()
+
+        inlineCodeText
+        |> Expecto.Flip.Expect.equal "The inline code should preserve the title text" "code sample"
+
         let! response = page.GotoAndCheck $"%s{baseUrl}/404.html"
 
         match response with
