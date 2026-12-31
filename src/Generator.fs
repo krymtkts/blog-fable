@@ -168,8 +168,8 @@ module Generation =
 
     let generate404 =
         [
-            Html.h1 [ prop.text "404 Page not found" ]
-            Html.p [ prop.text "Sorry! The page you're looking for does not exist." ]
+            Fumi.Html.h1 [] [ Fumi.Html.text "404 Page not found" ]
+            Fumi.Html.p [] [ Fumi.Html.text "Sorry! The page you're looking for does not exist." ]
         ]
 
     let generateSitemap = Xml.createSitemap
@@ -823,18 +823,17 @@ module Rendering =
         }
 
 
-    let render404 conf site dest =
+    let render404 (conf: FrameConfiguration) site dest =
         promise {
             printfn "Rendering 404..."
 
-            let content =
-                generate404
-                |> frame
-                    { conf with
-                        title = $"%s{conf.title} - 404"
-                        url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
-                    }
-                |> Parser.parseReactStaticHtml
+            let frameConf =
+                { conf with
+                    title = $"%s{conf.title} - 404"
+                    url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
+                }
+
+            let content = HtmlFrame.frame frameConf generate404 |> Fumi.Html.serialize
 
             printfn $"Writing 404 {dest}..."
 
