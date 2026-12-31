@@ -219,19 +219,10 @@ module Parser =
     let parseMarkdownSource content =
         let frontMatter, markdown = extractFrontMatter content
 
-        let reactElement =
-            Html.div [
-                prop.className "section"
-                prop.dangerouslySetInnerHTML (parseMarkdown markdown)
-            ]
+        let html =
+            Fumi.Html.div [ Fumi.Html.Attr.className "section"; Fumi.Html.raw (parseMarkdown markdown) ]
 
-        frontMatter, markdown, reactElement
-
-    /// Parses a React element invoking ReactDOMServer.renderToString
-    let parseReact el = ReactDOMServer.renderToString el
-
-    /// Parses a React element invoking ReactDOMServer.renderToStaticMarkup
-    let parseReactStaticMarkup el = ReactDOMServer.renderToStaticMarkup el
+        frontMatter, markdown, html
 
     let parseReactStaticHtml el =
         @"<!DOCTYPE html>" + ReactDOMServer.renderToStaticMarkup el
@@ -268,7 +259,7 @@ module Misc =
         {
             frontMatter: Parser.FrontMatter option
             markdown: string
-            content: ReactElement
+            content: Fumi.HtmlProperty
             description: string
             layout: Layout
             source: string
@@ -416,7 +407,7 @@ module Xml =
                 match meta.frontMatter with
                 | Some fm -> fm.author
                 | None -> None
-            description = meta.content |> Parser.parseReactStaticMarkup |> simpleEscape
+            description = Fumi.Html.serialize [ meta.content ] |> simpleEscape
             pubDate = pubDate
         }
 
@@ -519,50 +510,54 @@ module Component =
         let date pubDate fmDate =
             let date =
                 match pubDate, fmDate with
-                | Some pub, Some upd -> $"%s{pub} - Last updated on %s{upd}"
-                | Some pub, _ -> pub
-                | _, Some pub -> pub
-                | _ -> null
+                | Some pub, Some upd -> Some $"%s{pub} - Last updated on %s{upd}"
+                | Some pub, _ -> Some pub
+                | _, Some pub -> Some pub
+                | _ -> None
 
-            Html.div [ prop.className "date"; prop.text date ]
+            Fumi.Html.div [
+                Fumi.Html.Attr.className "date"
+                Fumi.Html.text (Option.defaultValue "" date)
+            ]
 
-        let header =
-            match fm with
-            | Some fm ->
-                [
-                    date pubDate fm.date
-                    Html.h1 [
-                        prop.className [ "title" ]
-                        prop.dangerouslySetInnerHTML (fm.title |> Util.parseMarkdownInline)
-                    ]
-                    match fm.subtitle with
-                    | Some subtitle ->
-                        Html.p [
-                            prop.className [ "subtitle"; "is-4" ]
-                            prop.dangerouslySetInnerHTML (subtitle |> Util.parseMarkdownInline)
-                        ]
-                    | None -> Html.none
-                    Html.div [
-                        prop.className [ "tags" ]
-                        prop.custom ("data-pagefind-ignore", "index")
-                        prop.children (
-                            match fm.tags with
-                            | Some tags -> tags
-                            | None -> [||]
-                            |> Seq.map (fun tag ->
-                                Html.a [
-                                    prop.href $"%s{tagRoot}%s{tag}.html"
-                                    prop.title tag
-                                    prop.className "tag is-medium"
-                                    prop.custom ("data-pagefind-filter", "tag")
-                                    prop.text tag
-                                ])
-                        )
-                    ]
+        match fm with
+        | Some fm ->
+            let subtitle =
+                fm.subtitle
+                |> Option.map (fun subtitle ->
+                    Fumi.Html.p [
+                        Fumi.Html.Attr.classes [ "subtitle"; "is-4" ]
+                        Fumi.Html.raw (Util.parseMarkdownInline subtitle)
+                    ])
+                |> Option.toList
+
+            let tags =
+                fm.tags
+                |> Option.defaultValue [||]
+                |> Array.toList
+                |> List.map (fun tag ->
+                    Fumi.Html.a [
+                        Fumi.Html.Attr.href $"%s{tagRoot}%s{tag}.html"
+                        Fumi.Html.Attr.title tag
+                        Fumi.Html.Attr.classes [ "tag"; "is-medium" ]
+                        Fumi.Html.Attr.data "pagefind-filter" "tag"
+                        Fumi.Html.text tag
+                    ])
+
+            [
+                date pubDate fm.date
+                Fumi.Html.h1 [
+                    Fumi.Html.Attr.className "title"
+                    Fumi.Html.raw (Util.parseMarkdownInline fm.title)
                 ]
-            | None -> []
-
-        header
+                yield! subtitle
+                Fumi.Html.div [
+                    Fumi.Html.Attr.className "tags"
+                    Fumi.Html.Attr.data "pagefind-ignore" "index"
+                    yield! tags
+                ]
+            ]
+        | None -> []
 
     type LlmLinks =
         {
@@ -751,21 +746,23 @@ module Component =
                     | Prev -> t, "prev"
                     | Next -> t, "next"
 
-                Html.a [
-                    prop.classes [ className; "button" ]
-                    prop.href ref
-                    prop.title text
-                    prop.children [ Html.span [ prop.dangerouslySetInnerHTML text ] ]
+
+                Fumi.Html.a [
+                    Fumi.Html.Attr.classes [ className; "button" ]
+                    Fumi.Html.Attr.href ref
+                    Fumi.Html.Attr.title text
+                    Fumi.Html.span [ Fumi.Html.raw text ]
                 ]
-            | None -> null
+                |> Some
+            | None -> None
 
         let prev = button Prev prev
         let next = button Next next
 
         [
-            Html.div [
-                prop.className "buttons"
-                prop.custom ("data-pagefind-ignore", "all")
-                prop.children [ prev; next ]
+            Fumi.Html.div [
+                Fumi.Html.Attr.className "buttons"
+                Fumi.Html.Attr.data "pagefind-ignore" "all"
+                yield! [ prev; next ] |> List.choose id
             ]
         ]
