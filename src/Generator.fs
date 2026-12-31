@@ -168,8 +168,8 @@ module Generation =
 
     let generate404 =
         [
-            Fumi.Html.h1 [] [ Fumi.Html.text "404 Page not found" ]
-            Fumi.Html.p [] [ Fumi.Html.text "Sorry! The page you're looking for does not exist." ]
+            Fumi.Html.h1 [ Fumi.Html.text "404 Page not found" ]
+            Fumi.Html.p [ Fumi.Html.text "Sorry! The page you're looking for does not exist." ]
         ]
 
     let generateSitemap = Xml.createSitemap
