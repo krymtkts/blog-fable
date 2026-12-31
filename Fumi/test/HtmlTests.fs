@@ -23,6 +23,10 @@ let tests =
             Html.serialize [ Html.p [ Html.text "hello" ] ]
             |> Expect.equal "Elements should serialize their child nodes" "<p>hello</p>"
         }
+        test "class lists preserve their order when serialized" {
+            Html.serialize [ Html.p [ Html.Attr.classes [ "subtitle"; "is-4" ]; Html.text "hello" ] ]
+            |> Expect.equal "Class names should be joined in order" "<p class=\"subtitle is-4\">hello</p>"
+        }
         test "attributes and children share one ordered property list" {
             Html.serialize [
                 Html.a [
