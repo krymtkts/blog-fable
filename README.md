@@ -5,7 +5,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 This is a small [Fable](https://fable.io/) app project to generate static pages.
-Use React with [Feliz](https://zaid-ajaj.github.io/Feliz/#/).
 
 This repository re-creates a subset of [fable-compiler/static-web-generator](https://github.com/fable-compiler/static-web-generator) with the latest dependencies.
 

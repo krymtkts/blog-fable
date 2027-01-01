@@ -33,14 +33,12 @@ updates:
       fable:
         patterns:
           - "Fable.*"
-          - "Feliz"
       test:
         exclude-patterns:
           - "fable"
           - "fantomas"
           - "femto"
           - "Fable.*"
-          - "Feliz"
         patterns:
           - "*"
     ignore:
@@ -58,11 +56,5 @@ updates:
     groups:
       dependencies:
         dependency-type: "production"
-        exclude-patterns:
-          - "react*"
-      react-dependencies:
-        dependency-type: "production"
-        patterns:
-          - "react*"
       dev-dependencies:
         dependency-type: "development"

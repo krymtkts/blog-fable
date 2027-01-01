@@ -24,16 +24,16 @@ let tests =
             |> Expect.equal "Elements should serialize their child nodes" "<p>hello</p>"
         }
         test "class lists preserve their order when serialized" {
-            Html.serialize [ Html.p [ Html.Attr.classes [ "subtitle"; "is-4" ]; Html.text "hello" ] ]
+            Html.serialize [ Html.p [ Attr.classes [ "subtitle"; "is-4" ]; Html.text "hello" ] ]
             |> Expect.equal "Class names should be joined in order" "<p class=\"subtitle is-4\">hello</p>"
         }
         test "attributes and children share one ordered property list" {
             Html.serialize [
                 Html.a [
-                    Html.Attr.className "button"
-                    Html.Attr.href "/path?a=1&b=2"
-                    Html.Attr.title "a < & \"quote\" >"
-                    Html.Attr.data "theme" "light"
+                    Attr.className "button"
+                    Attr.href "/path?a=1&b=2"
+                    Attr.title "a < & \"quote\" >"
+                    Attr.data "theme" "light"
                     Html.text "link"
                 ]
             ]
@@ -44,7 +44,7 @@ let tests =
         test "nested elements serialize in child order" {
             Html.serialize [
                 Html.div [
-                    Html.Attr.custom "id" "root"
+                    Attr.custom "id" "root"
                     Html.p [ Html.text "one" ]
                     Html.p [ Html.text "two" ]
                 ]
@@ -55,10 +55,7 @@ let tests =
         }
         test "void element serializes without a closing tag or slash" {
             Html.serialize [
-                Html.meta [
-                    Html.Attr.name "viewport"
-                    Html.Attr.content "width=device-width, initial-scale=1"
-                ]
+                Html.meta [ Attr.name "viewport"; Attr.content "width=device-width, initial-scale=1" ]
             ]
             |> Expect.equal
                 "Void elements should not have a closing tag or slash"
@@ -66,11 +63,7 @@ let tests =
         }
         test "false boolean attributes are omitted" {
             Html.serialize [
-                Html.button [
-                    Html.Attr.boolean "disabled" true
-                    Html.Attr.boolean "autofocus" false
-                    Html.text "go"
-                ]
+                Html.button [ Attr.boolean "disabled" true; Attr.boolean "autofocus" false; Html.text "go" ]
             ]
             |> Expect.equal
                 "True boolean attributes should be bare and false attributes omitted"
@@ -94,13 +87,13 @@ let tests =
         test "typed table tag helpers serialize calendar structure" {
             Html.serialize [
                 Html.table [
-                    Html.Attr.className "calendar"
+                    Attr.className "calendar"
                     Html.thead [ Html.tr [ Html.th [ Html.text "Jan" ] ] ]
                     Html.tbody [
                         Html.tr [
                             Html.td [
-                                Html.Attr.className "log"
-                                Html.a [ Html.Attr.href "#2024-01-01"; Html.Attr.title "2024-01-01 (1)" ]
+                                Attr.className "log"
+                                Html.a [ Attr.href "#2024-01-01"; Attr.title "2024-01-01 (1)" ]
                             ]
                         ]
                     ]
@@ -112,10 +105,7 @@ let tests =
         }
         test "custom element serializes attributes and children" {
             Html.serialize [
-                Html.customElement "pagefind-config" [
-                    Html.Attr.custom "bundle-path" "/pagefind/"
-                    Html.text "configured"
-                ]
+                Html.customElement "pagefind-config" [ Attr.custom "bundle-path" "/pagefind/"; Html.text "configured" ]
             ]
             |> Expect.equal
                 "Custom elements should serialize attributes and children"
