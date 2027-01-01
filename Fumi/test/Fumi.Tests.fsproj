@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="HtmlTests.fs" />
+    <Compile Include="MarkdownTests.fs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/Fumi.fsproj" />
