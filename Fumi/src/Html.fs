@@ -116,6 +116,18 @@ module Html =
 
     let h3 = element "h3"
 
+    let table = element "table"
+
+    let thead = element "thead"
+
+    let tbody = element "tbody"
+
+    let tr = element "tr"
+
+    let th = element "th"
+
+    let td = element "td"
+
     let p = element "p"
 
     let div = element "div"
