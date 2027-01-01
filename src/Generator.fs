@@ -271,7 +271,7 @@ module Rendering =
                     frontMatter = fm
                     markdown = markdown
                     content = content
-                    description = content |> Parser.parseReact |> summarizeHtml 120
+                    description = Fumi.Html.serialize [ content ] |> summarizeHtml 120
                     layout = layout
                     source = source
                     leaf = leafHtml source
@@ -366,7 +366,7 @@ module Rendering =
 
             let page =
                 List.concat [ header; [ options.meta.content ]; footer ]
-                |> frame
+                |> HtmlFrame.frame
                     { conf with
                         title = title
                         author = author
@@ -375,7 +375,7 @@ module Rendering =
                         llmLinks = llmLinks
                         url = $"%s{conf.url}%s{root.siteRoot}/%s{path}"
                     }
-                |> Parser.parseReactStaticHtml
+                |> Fumi.Html.serialize
 
             printfn $"Writing %s{options.dest}..."
 
