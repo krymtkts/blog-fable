@@ -24,7 +24,6 @@
     <PackageReference Include="Fable.Core" />
     <PackageReference Include="Fable.Promise" />
     <PackageReference Include="Fable.SimpleXml" />
-    <PackageReference Include="Feliz" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Fumi/src/Fumi.fsproj" />
