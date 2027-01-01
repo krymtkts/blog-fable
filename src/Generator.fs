@@ -1,7 +1,6 @@
 module StaticWebGenerator
 
 open Common
-open Feliz
 open FrameData
 
 open Booklog
@@ -700,9 +699,15 @@ module Rendering =
 
             let links =
                 [
-                    Html.h2 [ prop.id "booklog-years"; prop.text $"Years (%d{years |> List.length})" ]
+                    Fumi.Html.h2 [
+                        Fumi.Html.Attr.custom "id" "booklog-years"
+                        Fumi.Html.text $"Years (%d{years |> List.length})"
+                    ]
                     yearLinks
-                    Html.h2 [ prop.id "booklog-books"; prop.text $"Books (%d{bookMap |> Map.count})" ]
+                    Fumi.Html.h2 [
+                        Fumi.Html.Attr.custom "id" "booklog-books"
+                        Fumi.Html.text $"Books (%d{bookMap |> Map.count})"
+                    ]
                     bookLinks
                 ]
 
