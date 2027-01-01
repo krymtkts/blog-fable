@@ -61,4 +61,52 @@ let tests =
                 Markdown.Inline.Text "\\*literal\\* and **strong**"
             ]
         }
+        test "inline HTML rendering escapes text and emits supported elements" {
+            [
+                Markdown.Inline.Text "plain & <text>"
+                Markdown.Inline.CodeSpan "code & <tag>"
+                Markdown.Inline.Emphasis [ Markdown.Inline.Text "subtitle" ]
+            ]
+            |> Markdown.Html.renderInline
+            |> Fumi.Html.serialize
+            |> Expect.equal
+                "Inline nodes should serialize as escaped text, code, and emphasis"
+                "plain &amp; &lt;text&gt;<code>code &amp; &lt;tag&gt;</code><em>subtitle</em>"
+        }
+        test "HTML rendering supports nested inline nodes" {
+            [
+                Markdown.Inline.Emphasis [
+                    Markdown.Inline.Text "outer "
+                    Markdown.Inline.Emphasis [ Markdown.Inline.Text "inner" ]
+                    Markdown.Inline.Text " and "
+                    Markdown.Inline.CodeSpan "code"
+                ]
+            ]
+            |> Markdown.Html.renderInline
+            |> Fumi.Html.serialize
+            |> Expect.equal
+                "Nested inline nodes should serialize recursively"
+                "<em>outer <em>inner</em> and <code>code</code></em>"
+        }
+        test "plain-text projection removes inline syntax while preserving content" {
+            [
+                Markdown.Inline.Text "plain & <text>"
+                Markdown.Inline.CodeSpan "code"
+                Markdown.Inline.Emphasis [ Markdown.Inline.Text "subtitle" ]
+            ]
+            |> Markdown.PlainText.fromInline
+            |> Expect.equal "Plain-text titles should keep content without Markdown syntax" "plain & <text>codesubtitle"
+        }
+        test "plain-text projection recursively preserves nested inline content" {
+            [
+                Markdown.Inline.Emphasis [
+                    Markdown.Inline.Text "outer "
+                    Markdown.Inline.Emphasis [ Markdown.Inline.Text "inner" ]
+                    Markdown.Inline.Text " and "
+                    Markdown.Inline.CodeSpan "code"
+                ]
+            ]
+            |> Markdown.PlainText.fromInline
+            |> Expect.equal "Nested inline nodes should preserve their text" "outer inner and code"
+        }
     ]
