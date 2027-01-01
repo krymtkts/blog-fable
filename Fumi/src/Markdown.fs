@@ -162,3 +162,22 @@ module Markdown =
 
                 flushText ()
                 List.ofSeq inlines
+
+    [<RequireQualifiedAccess>]
+    module Html =
+        let rec renderInline (inlines: Inline list) : HtmlProperty list =
+            inlines
+            |> List.collect (function
+                | Inline.Text text -> [ Html.text text ]
+                | Inline.CodeSpan text -> [ Html.code [ Html.text text ] ]
+                | Inline.Emphasis children -> [ Html.em (renderInline children) ])
+
+    [<RequireQualifiedAccess>]
+    module PlainText =
+        let rec fromInline (inlines: Inline list) =
+            inlines
+            |> List.map (function
+                | Inline.Text text
+                | Inline.CodeSpan text -> text
+                | Inline.Emphasis children -> fromInline children)
+            |> String.concat ""
