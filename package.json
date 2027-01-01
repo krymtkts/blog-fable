@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "highlight.js": "^11.13.0",
-    "marked": "^18.4.4",
+    "marked": "^18.4.5",
     "marked-footnote": "^1.4.0",
     "marked-highlight": "^2.2.4",
     "yaml": "^2.9.1"
