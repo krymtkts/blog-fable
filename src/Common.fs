@@ -4,6 +4,7 @@ open System
 open System.Text.RegularExpressions
 open Fable.Core
 open Fable.Core.JsInterop
+open Fumi
 open Node.Extra
 
 [<RequireQualifiedAccess>]
@@ -218,8 +219,7 @@ module Parser =
     let parseMarkdownSource content =
         let frontMatter, markdown = extractFrontMatter content
 
-        let html =
-            Fumi.Html.div [ Fumi.Html.Attr.className "section"; Fumi.Html.raw (parseMarkdown markdown) ]
+        let html = Html.div [ Attr.className "section"; Html.raw (parseMarkdown markdown) ]
 
         frontMatter, markdown, html
 
@@ -255,7 +255,7 @@ module Misc =
         {
             frontMatter: Parser.FrontMatter option
             markdown: string
-            content: Fumi.HtmlProperty
+            content: HtmlProperty
             description: string
             layout: Layout
             source: string
@@ -403,7 +403,7 @@ module Xml =
                 match meta.frontMatter with
                 | Some fm -> fm.author
                 | None -> None
-            description = Fumi.Html.serialize [ meta.content ] |> simpleEscape
+            description = Html.serialize [ meta.content ] |> simpleEscape
             pubDate = pubDate
         }
 
@@ -462,8 +462,8 @@ module Xml =
 [<AutoOpen>]
 module Component =
 
-    let liAFumi ref children : Fumi.HtmlProperty =
-        Fumi.Html.li [ Fumi.Html.a (Fumi.Html.Attr.href ref :: children) ]
+    let liAFumi ref children : HtmlProperty =
+        Html.li [ Html.a (Attr.href ref :: children) ]
 
     let tagToLiFumi root tag count =
         let leaf = Directory.leaf $"{tag}.html"
@@ -471,7 +471,7 @@ module Component =
         let ref = Util.mdToHtml leaf |> Directory.join3 "/" root |> normalizeUrlPath
         let titleWithCount = $"{title} ({count})"
 
-        liAFumi ref [ Fumi.Html.Attr.title titleWithCount; Fumi.Html.text titleWithCount ]
+        liAFumi ref [ Attr.title titleWithCount; Html.text titleWithCount ]
 
     let metaToLiFumi root meta =
         let leaf = Directory.leaf meta.source
@@ -488,7 +488,7 @@ module Component =
 
         let ref = Util.mdToHtml leaf |> Directory.join3 "/" root |> normalizeUrlPath
 
-        liAFumi ref [ Fumi.Html.raw title ]
+        liAFumi ref [ Html.raw title ]
 
     let header (tagRoot: string) (pubDate: string option) (fm: Parser.FrontMatter option) =
         let date pubDate fmDate =
@@ -499,19 +499,16 @@ module Component =
                 | _, Some pub -> Some pub
                 | _ -> None
 
-            Fumi.Html.div [
-                Fumi.Html.Attr.className "date"
-                Fumi.Html.text (Option.defaultValue "" date)
-            ]
+            Html.div [ Attr.className "date"; Html.text (Option.defaultValue "" date) ]
 
         match fm with
         | Some fm ->
             let subtitle =
                 fm.subtitle
                 |> Option.map (fun subtitle ->
-                    Fumi.Html.p [
-                        Fumi.Html.Attr.classes [ "subtitle"; "is-4" ]
-                        Fumi.Html.raw (Util.parseMarkdownInline subtitle)
+                    Html.p [
+                        Attr.classes [ "subtitle"; "is-4" ]
+                        Html.raw (Util.parseMarkdownInline subtitle)
                     ])
                 |> Option.toList
 
@@ -520,26 +517,19 @@ module Component =
                 |> Option.defaultValue [||]
                 |> Array.toList
                 |> List.map (fun tag ->
-                    Fumi.Html.a [
-                        Fumi.Html.Attr.href $"%s{tagRoot}%s{tag}.html"
-                        Fumi.Html.Attr.title tag
-                        Fumi.Html.Attr.classes [ "tag"; "is-medium" ]
-                        Fumi.Html.Attr.data "pagefind-filter" "tag"
-                        Fumi.Html.text tag
+                    Html.a [
+                        Attr.href $"%s{tagRoot}%s{tag}.html"
+                        Attr.title tag
+                        Attr.classes [ "tag"; "is-medium" ]
+                        Attr.data "pagefind-filter" "tag"
+                        Html.text tag
                     ])
 
             [
                 date pubDate fm.date
-                Fumi.Html.h1 [
-                    Fumi.Html.Attr.className "title"
-                    Fumi.Html.raw (Util.parseMarkdownInline fm.title)
-                ]
+                Html.h1 [ Attr.className "title"; Html.raw (Util.parseMarkdownInline fm.title) ]
                 yield! subtitle
-                Fumi.Html.div [
-                    Fumi.Html.Attr.className "tags"
-                    Fumi.Html.Attr.data "pagefind-ignore" "index"
-                    yield! tags
-                ]
+                Html.div [ Attr.className "tags"; Attr.data "pagefind-ignore" "index"; yield! tags ]
             ]
         | None -> []
 
@@ -596,11 +586,11 @@ module Component =
                     | Next -> t, "next"
 
 
-                Fumi.Html.a [
-                    Fumi.Html.Attr.classes [ className; "button" ]
-                    Fumi.Html.Attr.href ref
-                    Fumi.Html.Attr.title text
-                    Fumi.Html.span [ Fumi.Html.raw text ]
+                Html.a [
+                    Attr.classes [ className; "button" ]
+                    Attr.href ref
+                    Attr.title text
+                    Html.span [ Html.raw text ]
                 ]
                 |> Some
             | None -> None
@@ -609,9 +599,9 @@ module Component =
         let next = button Next next
 
         [
-            Fumi.Html.div [
-                Fumi.Html.Attr.className "buttons"
-                Fumi.Html.Attr.data "pagefind-ignore" "all"
+            Html.div [
+                Attr.className "buttons"
+                Attr.data "pagefind-ignore" "all"
                 yield! [ prev; next ] |> List.choose id
             ]
         ]

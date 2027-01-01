@@ -2,6 +2,7 @@ module Booklog
 
 open System
 open Common
+open Fumi
 
 type Booklog =
     abstract date: string
@@ -78,10 +79,10 @@ module Misc =
             startDate
 
     let private generateYearLink baseUrl (className: string) year =
-        Fumi.Html.a [
-            Fumi.Html.Attr.className className
-            Fumi.Html.Attr.href $"{baseUrl}/{year}.html"
-            Fumi.Html.span [ Fumi.Html.text (string year) ]
+        Html.a [
+            Attr.className className
+            Attr.href $"{baseUrl}/{year}.html"
+            Html.span [ Html.text (string year) ]
         ]
 
     let private generateCalendar
@@ -100,7 +101,7 @@ module Misc =
             |> Map.ofList
 
         let days = datesInYear year |> List.groupBy _.DayOfWeek
-        let empty = Fumi.Html.th []
+        let empty = Html.th []
 
         let header =
             days
@@ -118,7 +119,7 @@ module Misc =
                     endOfWeek |> DateTime.toShortMonthName
                 else
                     "")
-            |> List.map (fun month -> Fumi.Html.th [ Fumi.Html.span [ Fumi.Html.text month ] ])
+            |> List.map (fun month -> Html.th [ Html.span [ Html.text month ] ])
 
         let calendar =
             days
@@ -128,11 +129,11 @@ module Misc =
                     | DayOfWeek.Monday
                     | DayOfWeek.Wednesday
                     | DayOfWeek.Friday ->
-                        Fumi.Html.td [
-                            Fumi.Html.Attr.className "dow"
-                            Fumi.Html.span [ Fumi.Html.text (dow |> DateTime.toShortDayName) ]
+                        Html.td [
+                            Attr.className "dow"
+                            Html.span [ Html.text (dow |> DateTime.toShortDayName) ]
                         ]
-                    | _ -> Fumi.Html.td []
+                    | _ -> Html.td []
 
                 let dowRows =
                     dates
@@ -142,44 +143,38 @@ module Misc =
                             | Some count ->
                                 let date = d |> DateTime.toRFC3339Date
 
-                                "log",
-                                [
-                                    Fumi.Html.a [
-                                        Fumi.Html.Attr.href $"#{date}-{count}"
-                                        Fumi.Html.Attr.title $"{date} ({count})"
-                                    ]
-                                ]
+                                "log", [ Html.a [ Attr.href $"#{date}-{count}"; Attr.title $"{date} ({count})" ] ]
                             | None -> if d.Year <> year then "other-year", [] else "no-log", []
 
-                        Fumi.Html.td [ Fumi.Html.Attr.className cls; yield! anchor ])
+                        Html.td [ Attr.className cls; yield! anchor ])
 
-                Fumi.Html.tr [ dowCell; yield! dowRows ])
+                Html.tr [ dowCell; yield! dowRows ])
 
         let generateYearLinkOf className =
             function
             | Some year -> generateYearLink basePath className year
-            | None -> Fumi.Html.span []
+            | None -> Html.span []
 
-        Fumi.Html.div [
-            Fumi.Html.Attr.className "calendar-layout block"
-            Fumi.Html.div [
-                Fumi.Html.Attr.className "calendar-navigation is-flex is-align-items-center"
-                Fumi.Html.div [
-                    Fumi.Html.Attr.className "calendar-year-link has-text-left is-size-7"
+        Html.div [
+            Attr.className "calendar-layout block"
+            Html.div [
+                Attr.className "calendar-navigation is-flex is-align-items-center"
+                Html.div [
+                    Attr.className "calendar-year-link has-text-left is-size-7"
                     prevYear |> generateYearLinkOf "prev"
                 ]
-                Fumi.Html.div [ Fumi.Html.Attr.className "calendar-streak has-text-centered mx-2"; stats ]
-                Fumi.Html.div [
-                    Fumi.Html.Attr.className "calendar-year-link has-text-right is-size-7"
+                Html.div [ Attr.className "calendar-streak has-text-centered mx-2"; stats ]
+                Html.div [
+                    Attr.className "calendar-year-link has-text-right is-size-7"
                     nextYear |> generateYearLinkOf "next"
                 ]
             ]
-            Fumi.Html.div [
-                Fumi.Html.Attr.className "calendar-container"
-                Fumi.Html.table [
-                    Fumi.Html.Attr.className "calendar"
-                    Fumi.Html.thead [ Fumi.Html.tr (empty :: header) ]
-                    Fumi.Html.tbody calendar
+            Html.div [
+                Attr.className "calendar-container"
+                Html.table [
+                    Attr.className "calendar"
+                    Html.thead [ Html.tr (empty :: header) ]
+                    Html.tbody calendar
                 ]
             ]
         ]
@@ -281,29 +276,28 @@ module Misc =
             | Some current, Some longest -> current.count, longest.count
             | _ -> 0, 0 // NOTE: Neither current nor longest will ever be None individually.
 
-        Fumi.Html.div [
-            Fumi.Html.Attr.className "streak"
-            Fumi.Html.text $"current: {current}, longest: {longest}, max pages read: {maxPagesRead}"
+        Html.div [
+            Attr.className "streak"
+            Html.text $"current: {current}, longest: {longest}, max pages read: {maxPagesRead}"
         ]
 
-    let private generateLink (href: 'T -> string) (children: 'T -> Fumi.HtmlProperty list) (x: 'T) =
-        Fumi.Html.a [ Fumi.Html.Attr.href (href x); yield! children x ]
+    let private generateLink (href: 'T -> string) (children: 'T -> HtmlProperty list) (x: 'T) =
+        Html.a [ Attr.href (href x); yield! children x ]
 
-    let private generateLinks (className: string) (href: 'T -> string) (children: 'T -> Fumi.HtmlProperty list) pages =
-        let links =
-            pages |> List.map (fun x -> Fumi.Html.li [ generateLink href children x ])
+    let private generateLinks (className: string) (href: 'T -> string) (children: 'T -> HtmlProperty list) pages =
+        let links = pages |> List.map (fun x -> Html.li [ generateLink href children x ])
 
-        Fumi.Html.ul [ Fumi.Html.Attr.className className; yield! links ]
+        Html.ul [ Attr.className className; yield! links ]
 
     let generateBooklogLinks baseUrl years =
         generateLinks
             "booklog-links"
             (fun year -> $"{baseUrl}/{year}.html")
-            (fun year -> [ Fumi.Html.text (string year) ])
+            (fun year -> [ Html.text (string year) ])
             years
 
     let bookIdLink (baseUrl: string) (book: Book) = $"{baseUrl}/{book.id}.html"
-    let bookTitleText (book: Book) = [ Fumi.Html.text book.bookTitle ]
+    let bookTitleText (book: Book) = [ Html.text book.bookTitle ]
 
     let private generateBookLink baseUrl (book: Book) =
         generateLink (bookIdLink baseUrl) bookTitleText book
@@ -332,23 +326,18 @@ module Misc =
 
                 let dateRange =
                     rangeText
-                    |> Option.map (fun text ->
-                        Fumi.Html.span [ Fumi.Html.Attr.className "content is-small"; Fumi.Html.text text ])
+                    |> Option.map (fun text -> Html.span [ Attr.className "content is-small"; Html.text text ])
                     |> Option.toList
 
-                Fumi.Html.li [
-                    Fumi.Html.Attr.className "book-link"
-                    generateBookLink baseUrl book
-                    yield! dateRange
-                ])
+                Html.li [ Attr.className "book-link"; generateBookLink baseUrl book; yield! dateRange ])
 
-        Fumi.Html.ul [ Fumi.Html.Attr.className "book-links"; yield! links ]
+        Html.ul [ Attr.className "book-links"; yield! links ]
 
     let generateBooklogNotes (notes: string option) =
         notes
         |> function
-            | Some notes -> Fumi.Html.p [ Fumi.Html.raw (Parser.parseMarkdown notes) ]
-            | None -> Fumi.Html.p []
+            | Some notes -> Html.p [ Html.raw (Parser.parseMarkdown notes) ]
+            | None -> Html.p []
 
     let private countReadPages (pages: string) =
         pages
@@ -361,56 +350,56 @@ module Misc =
         {
             priority: string
             basePath: string
-            links: Fumi.HtmlProperty list
+            links: HtmlProperty list
             books: Map<string, Book>
             year: int
             prevYear: int option
             nextYear: int option
-            stats: Fumi.HtmlProperty
+            stats: HtmlProperty
             index: bool
         }
 
     let private booklogJumpLinks =
-        Fumi.Html.nav [
-            Fumi.Html.Attr.className "block is-size-7"
-            Fumi.Html.Attr.custom "aria-label" "Booklog lists"
-            Fumi.Html.a [
-                Fumi.Html.Attr.className "is-inline-block py-2 mr-4"
-                Fumi.Html.Attr.href "#booklog-years"
-                Fumi.Html.text "Years ↓"
+        Html.nav [
+            Attr.className "block is-size-7"
+            Attr.custom "aria-label" "Booklog lists"
+            Html.a [
+                Attr.className "is-inline-block py-2 mr-4"
+                Attr.href "#booklog-years"
+                Html.text "Years ↓"
             ]
-            Fumi.Html.a [
-                Fumi.Html.Attr.className "is-inline-block py-2"
-                Fumi.Html.Attr.href "#booklog-books"
-                Fumi.Html.text "Books ↓"
+            Html.a [
+                Attr.className "is-inline-block py-2"
+                Attr.href "#booklog-books"
+                Html.text "Books ↓"
             ]
         ]
 
-    let private withBooklogNavigation (content: Fumi.HtmlProperty list) =
+    let private withBooklogNavigation (content: HtmlProperty list) =
         [
-            Fumi.Html.div [
-                Fumi.Html.Attr.custom "id" "booklog-top"
-                Fumi.Html.Attr.className "booklog-page"
+            Html.div [
+                Attr.custom "id" "booklog-top"
+                Attr.className "booklog-page"
                 yield! content
-                Fumi.Html.div [ Fumi.Html.Attr.custom "id" "booklog-bottom" ]
-                Fumi.Html.nav [
-                    Fumi.Html.Attr.className "booklog-navigation container"
-                    Fumi.Html.Attr.custom "aria-label" "Booklog navigation"
-                    Fumi.Html.div [
-                        Fumi.Html.Attr.className "section is-flex is-justify-content-flex-end"
-                        Fumi.Html.a [
-                            Fumi.Html.Attr.className "button"
-                            Fumi.Html.Attr.href "#booklog-top"
-                            Fumi.Html.Attr.custom "aria-label" "Go to top"
-                            Fumi.Html.Attr.title "Go to top"
-                            Fumi.Html.text "↑"
+                Html.div [ Attr.custom "id" "booklog-bottom" ]
+                Html.nav [
+                    Attr.className "booklog-navigation container"
+                    Attr.custom "aria-label" "Booklog navigation"
+                    Html.div [
+                        Attr.className "section is-flex is-justify-content-flex-end"
+                        Html.a [
+                            Attr.className "button"
+                            Attr.href "#booklog-top"
+                            Attr.custom "aria-label" "Go to top"
+                            Attr.title "Go to top"
+                            Html.text "↑"
                         ]
-                        Fumi.Html.a [
-                            Fumi.Html.Attr.className "button"
-                            Fumi.Html.Attr.href "#booklog-bottom"
-                            Fumi.Html.Attr.custom "aria-label" "Go to bottom"
-                            Fumi.Html.Attr.title "Go to bottom"
-                            Fumi.Html.text "↓"
+                        Html.a [
+                            Attr.className "button"
+                            Attr.href "#booklog-bottom"
+                            Attr.custom "aria-label" "Go to bottom"
+                            Attr.title "Go to bottom"
+                            Html.text "↓"
                         ]
                     ]
                 ]
@@ -418,8 +407,7 @@ module Misc =
         ]
 
     let private generateBooklogList (def: BooklogDef) (logs: Booklog list) =
-        let header =
-            Fumi.Html.h1 [ Fumi.Html.Attr.className "title"; Fumi.Html.text $"Booklog {def.year}" ]
+        let header = Html.h1 [ Attr.className "title"; Html.text $"Booklog {def.year}" ]
 
         let booklogCalendar =
             generateCalendar def.year def.prevYear def.nextYear def.basePath def.stats logs
@@ -434,20 +422,20 @@ module Misc =
                 let notes = log.notes |> generateBooklogNotes
                 let book = Map.tryFind log.bookTitle def.books
 
-                Fumi.Html.div [
-                    Fumi.Html.Attr.className "block"
-                    Fumi.Html.p [
-                        Fumi.Html.Attr.custom "id" $"{log.date}-{i + 1}"
-                        Fumi.Html.Attr.className "title is-4"
-                        Fumi.Html.text log.date
+                Html.div [
+                    Attr.className "block"
+                    Html.p [
+                        Attr.custom "id" $"{log.date}-{i + 1}"
+                        Attr.className "title is-4"
+                        Html.text log.date
                     ]
-                    Fumi.Html.p [
-                        Fumi.Html.Attr.className "subtitle content is-small"
+                    Html.p [
+                        Attr.className "subtitle content is-small"
                         match book with
                         | Some book -> book |> generateBookLink def.basePath
-                        | None -> Fumi.Html.text log.bookTitle
-                        Fumi.Html.text ", read count: "
-                        Fumi.Html.text (
+                        | None -> Html.text log.bookTitle
+                        Html.text ", read count: "
+                        Html.text (
                             let rc =
                                 log.readCount
                                 |> function
@@ -462,9 +450,9 @@ module Misc =
                                 | Some pr when pr -> $"n+{rc}"
                                 | _ -> $"{rc}"
                         )
-                        Fumi.Html.text ", page: "
-                        Fumi.Html.text log.pages
-                        log.pages |> countReadPages |> Fumi.Html.text
+                        Html.text ", page: "
+                        Html.text log.pages
+                        log.pages |> countReadPages |> Html.text
                     ]
                     notes
                 ])
@@ -482,39 +470,35 @@ module Misc =
 
         [
             header
-            Fumi.Html.div [
-                Fumi.Html.Attr.className "section"
+            Html.div [
+                Attr.className "section"
                 booklogCalendar
                 booklogJumpLinks
-                Fumi.Html.div booklogRows
+                Html.div booklogRows
             ]
-            Fumi.Html.h2 [ Fumi.Html.text $"Books of %d{def.year} (%d{booksOfYear |> List.length})" ]
+            Html.h2 [ Html.text $"Books of %d{def.year} (%d{booksOfYear |> List.length})" ]
             booksOfYearLinks
         ]
         @ def.links
         |> withBooklogNavigation
 
-    let private generateBooklogSummary (links: Fumi.HtmlProperty list) (book: Book) (logs: Booklog list) =
+    let private generateBooklogSummary (links: HtmlProperty list) (book: Book) (logs: Booklog list) =
         let header =
-            Fumi.Html.h1 [
-                Fumi.Html.Attr.className "title"
-                Fumi.Html.text $"Booklog - {book.bookTitle}"
-            ]
+            Html.h1 [ Attr.className "title"; Html.text $"Booklog - {book.bookTitle}" ]
 
-        let bookAuthor =
-            Fumi.Html.p [ Fumi.Html.Attr.className "subtitle"; Fumi.Html.text book.bookAuthor ]
+        let bookAuthor = Html.p [ Attr.className "subtitle"; Html.text book.bookAuthor ]
 
         let booklogRows =
             logs
             |> List.map (fun log ->
-                Fumi.Html.div [
-                    Fumi.Html.Attr.className "block"
+                Html.div [
+                    Attr.className "block"
                     log.notes |> generateBooklogNotes
-                    Fumi.Html.p [
-                        Fumi.Html.Attr.className "content is-small booklog-info"
-                        Fumi.Html.text log.date
-                        Fumi.Html.text ", read count: "
-                        Fumi.Html.text (
+                    Html.p [
+                        Attr.className "content is-small booklog-info"
+                        Html.text log.date
+                        Html.text ", read count: "
+                        Html.text (
                             let rc =
                                 log.readCount
                                 |> function
@@ -526,9 +510,9 @@ module Misc =
                                 | Some pr when pr -> $"n+{rc}"
                                 | _ -> $"{rc}"
                         )
-                        Fumi.Html.text ", page: "
-                        Fumi.Html.text log.pages
-                        log.pages |> countReadPages |> Fumi.Html.text
+                        Html.text ", page: "
+                        Html.text log.pages
+                        log.pages |> countReadPages |> Html.text
                     ]
                 ])
 
@@ -536,11 +520,7 @@ module Misc =
         [
             header
             bookAuthor
-            Fumi.Html.div [
-                Fumi.Html.Attr.className "section"
-                booklogJumpLinks
-                Fumi.Html.div booklogRows
-            ]
+            Html.div [ Attr.className "section"; booklogJumpLinks; Html.div booklogRows ]
         ]
         @ links
         |> withBooklogNavigation
@@ -564,7 +544,7 @@ module Misc =
         (conf: FrameConfiguration)
         (def: 'D)
         (getId: 'D -> string)
-        (generate: 'D -> 'T list -> Fumi.HtmlProperty list)
+        (generate: 'D -> 'T list -> HtmlProperty list)
         (primary: 'D -> bool)
         (booklogs: 'T list)
         =
@@ -584,8 +564,7 @@ module Misc =
                     url = $"%s{conf.url}%s{def.basePath}/%s{id}.html"
                 }
 
-        let content =
-            booklogs |> generate def |> HtmlFrame.frame conf |> Fumi.Html.serialize
+        let content = booklogs |> generate def |> HtmlFrame.frame conf |> Html.serialize
 
         let lastmod = booklogs |> List.maxBy _.date |> _.date
 
@@ -611,7 +590,7 @@ module Misc =
         {
             priority: string
             basePath: string
-            links: Fumi.HtmlProperty list
+            links: HtmlProperty list
             book: Book
         }
 

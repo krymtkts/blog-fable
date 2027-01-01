@@ -2,6 +2,7 @@ module StaticWebGenerator
 
 open Common
 open FrameData
+open Fumi
 
 open Booklog
 
@@ -30,13 +31,10 @@ module Generation =
                     let lis = metas |> Seq.map (metaToLiFumi root) |> List.ofSeq
 
                     [
-                        Fumi.Html.li [
-                            Fumi.Html.h3 [ Fumi.Html.text $"{yearMonth} ({List.length lis})" ]
-                            Fumi.Html.ul lis
-                        ]
+                        Html.li [ Html.h3 [ Html.text $"{yearMonth} ({List.length lis})" ]; Html.ul lis ]
                     ])
 
-            return Fumi.Html.ul (List.concat archives)
+            return Html.ul (List.concat archives)
         }
 
     let private generatePageArchives root (meta: Meta seq) =
@@ -47,7 +45,7 @@ module Generation =
                 |> Seq.map (metaToLiFumi root)
                 |> List.ofSeq
 
-            return Fumi.Html.ul archives
+            return Html.ul archives
         }
 
     type ArchiveDef =
@@ -82,13 +80,13 @@ module Generation =
                             })
 
                     generate $"%s{pathRoot}%s{def.root}" def.metas
-                    |> Promise.map (fun content -> [ Fumi.Html.h2 [ Fumi.Html.text def.title ]; content ], refs))
+                    |> Promise.map (fun content -> [ Html.h2 [ Html.text def.title ]; content ], refs))
                 |> Promise.all
 
             let a, refs = a |> List.ofSeq |> List.unzip
             let locs = refs |> Seq.concat
 
-            return [ Fumi.Html.h1 [ Fumi.Html.text "Archives" ]; Fumi.Html.ul (List.concat a) ], locs
+            return [ Html.h1 [ Html.text "Archives" ]; Html.ul (List.concat a) ], locs
         }
 
     type TagDef =
@@ -125,7 +123,7 @@ module Generation =
                 |> Map.toList
                 |> List.map (fun (tag, metas) -> Component.tagToLiFumi def.tagRoot tag <| List.length metas)
 
-            [ Fumi.Html.h2 [ Fumi.Html.text def.title ]; Fumi.Html.ul tags ]
+            [ Html.h2 [ Html.text def.title ]; Html.ul tags ]
 
         let tagPageContents =
             tagAndPage
@@ -141,11 +139,7 @@ module Generation =
 
                         metaToLiFumi parent meta)
 
-                tag,
-                [
-                    Fumi.Html.h2 [ Fumi.Html.text $"{tag} ({List.length metas})" ]
-                    Fumi.Html.ul lis
-                ])
+                tag, [ Html.h2 [ Html.text $"{tag} ({List.length metas})" ]; Html.ul lis ])
 
         let locs: Xml.SiteLocation seq =
             tagAndPage
@@ -179,8 +173,8 @@ module Generation =
 
     let generate404 =
         [
-            Fumi.Html.h1 [ Fumi.Html.text "404 Page not found" ]
-            Fumi.Html.p [ Fumi.Html.text "Sorry! The page you're looking for does not exist." ]
+            Html.h1 [ Html.text "404 Page not found" ]
+            Html.p [ Html.text "Sorry! The page you're looking for does not exist." ]
         ]
 
     let generateSitemap = Xml.createSitemap
@@ -270,7 +264,7 @@ module Rendering =
                     frontMatter = fm
                     markdown = markdown
                     content = content
-                    description = Fumi.Html.serialize [ content ] |> summarizeHtml 120
+                    description = Html.serialize [ content ] |> summarizeHtml 120
                     layout = layout
                     source = source
                     leaf = leafHtml source
@@ -374,7 +368,7 @@ module Rendering =
                         llmLinks = llmLinks
                         url = $"%s{conf.url}%s{root.siteRoot}/%s{path}"
                     }
-                |> Fumi.Html.serialize
+                |> Html.serialize
 
             printfn $"Writing %s{options.dest}..."
 
@@ -606,7 +600,7 @@ module Rendering =
                         title = $"%s{conf.title} - Archives"
                         url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
                     }
-                |> Fumi.Html.serialize
+                |> Html.serialize
 
             printfn $"Writing archives %s{dest}..."
 
@@ -628,7 +622,7 @@ module Rendering =
                         title = title
                         url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
                     }
-                |> Fumi.Html.serialize
+                |> Html.serialize
 
             printfn $"Writing tags %s{dest}..."
 
@@ -648,7 +642,7 @@ module Rendering =
                                 title = $"%s{title} - %s{tag}"
                                 url = $"%s{conf.url}%s{site.siteRoot}/%s{parent}/%s{IO.leaf dest}"
                             }
-                        |> Fumi.Html.serialize
+                        |> Html.serialize
 
                     IO.writeFile dest content |> Promise.map ignore)
                 |> Promise.all
@@ -699,14 +693,14 @@ module Rendering =
 
             let links =
                 [
-                    Fumi.Html.h2 [
-                        Fumi.Html.Attr.custom "id" "booklog-years"
-                        Fumi.Html.text $"Years (%d{years |> List.length})"
+                    Html.h2 [
+                        Attr.custom "id" "booklog-years"
+                        Html.text $"Years (%d{years |> List.length})"
                     ]
                     yearLinks
-                    Fumi.Html.h2 [
-                        Fumi.Html.Attr.custom "id" "booklog-books"
-                        Fumi.Html.text $"Books (%d{bookMap |> Map.count})"
+                    Html.h2 [
+                        Attr.custom "id" "booklog-books"
+                        Html.text $"Books (%d{bookMap |> Map.count})"
                     ]
                     bookLinks
                 ]
@@ -850,7 +844,7 @@ module Rendering =
                     url = $"%s{conf.url}%s{site.siteRoot}/%s{IO.leaf dest}"
                 }
 
-            let content = HtmlFrame.frame frameConf generate404 |> Fumi.Html.serialize
+            let content = HtmlFrame.frame frameConf generate404 |> Html.serialize
 
             printfn $"Writing 404 {dest}..."
 
