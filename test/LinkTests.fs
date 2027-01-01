@@ -58,6 +58,13 @@ let private internalLinks =
             | Ok _ -> ()
 
             if path = "pages/sampla-page.html" then
+                let! pageTitle = page.TitleAsync()
+
+                pageTitle
+                |> Expecto.Flip.Expect.equal
+                    "The document title should contain plain text from front matter"
+                    "Blog Fable - Sample page code sample - subtitle"
+
                 let! titleCodeCount = page.Locator("h1.title code").CountAsync()
 
                 titleCodeCount
@@ -94,6 +101,14 @@ let private internalLinks =
                 let! previousClass = page.Locator("a.prev.button").GetAttributeAsync "class"
 
                 Expect.equal (Some "prev button") (Option.ofObj previousClass) "Previous post button classes"
+
+                let! previousTitle = page.Locator("a.prev.button").GetAttributeAsync "title"
+
+                previousTitle
+                |> Option.ofObj
+                |> Expecto.Flip.Expect.equal
+                    "The previous post title should preserve its inline code markup"
+                    (Some "2023-02-01 About Markdown parser <code>code sample</code>")
 
                 let! nextClass = page.Locator("a.next.button").GetAttributeAsync "class"
 
