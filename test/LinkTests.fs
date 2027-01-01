@@ -108,6 +108,33 @@ let private internalLinks =
                     (Some
                         "Posts have front matter. Front matter written in YAML. The front matter for this post is as follows. ---title: Sample...")
 
+            if path = "booklogs/2024.html" then
+                let! emphasisCount = page.Locator(".booklog-page p em strong").CountAsync()
+
+                emphasisCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve nested emphasis" 1
+
+                let! inlineCodeCount = page.Locator(".booklog-page p code").CountAsync()
+
+                inlineCodeCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve inline code" 1
+
+                let! fencedCodeCount =
+                    page.Locator(".booklog-page pre > code.language-plaintext").CountAsync()
+
+                fencedCodeCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve fenced code" 1
+
+                let! nestedListCount = page.Locator(".booklog-page ul > li > ol > li").CountAsync()
+
+                nestedListCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve nested lists" 1
+
+                let! blockquoteCount = page.Locator(".booklog-page blockquote").CountAsync()
+
+                blockquoteCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve blockquotes" 1
+
             let! anchors = page.Locator("a[href]").AllAsync()
 
             let! (hrefs: (string | null) array) =

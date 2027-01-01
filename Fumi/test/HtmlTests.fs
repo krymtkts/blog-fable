@@ -91,6 +91,25 @@ let tests =
                 "Typed tag helpers should preserve their HTML elements and text"
                 "<h1>404 Page not found</h1><h2>Archives</h2><h3>2023</h3><p>Try again</p>"
         }
+        test "typed table tag helpers serialize calendar structure" {
+            Html.serialize [
+                Html.table [
+                    Html.Attr.className "calendar"
+                    Html.thead [ Html.tr [ Html.th [ Html.text "Jan" ] ] ]
+                    Html.tbody [
+                        Html.tr [
+                            Html.td [
+                                Html.Attr.className "log"
+                                Html.a [ Html.Attr.href "#2024-01-01"; Html.Attr.title "2024-01-01 (1)" ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+            |> Expect.equal
+                "Typed table helpers should preserve the nested calendar structure"
+                "<table class=\"calendar\"><thead><tr><th>Jan</th></tr></thead><tbody><tr><td class=\"log\"><a href=\"#2024-01-01\" title=\"2024-01-01 (1)\"></a></td></tr></tbody></table>"
+        }
         test "custom element serializes attributes and children" {
             Html.serialize [
                 Html.customElement "pagefind-config" [
