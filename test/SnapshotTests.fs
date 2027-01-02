@@ -96,6 +96,12 @@ let private generatedPages =
                 response.Status |> Expect.equal $"Status code mismatch for %s{url}" 200
             | _ -> ()
 
+            if path.StartsWith("/booklogs", StringComparison.Ordinal) then
+                let! emptyParagraphCount = page.Locator(".booklog-page p:empty").CountAsync()
+
+                if emptyParagraphCount > 0 then
+                    failures.Add $"Booklog page contains %d{emptyParagraphCount} empty paragraphs: %s{url}"
+
             let! actual = "html" |> page.Locator |> _.AriaSnapshotAsync()
             let! expectedContent = snapshotPath |> loadSnapshot
 

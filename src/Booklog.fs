@@ -333,11 +333,28 @@ module Misc =
 
         Html.ul [ Attr.className "book-links"; yield! links ]
 
+    let private renderBooklogNoteLink (href: string) (title: string option) (children: Markdown.Inline list) =
+        let href =
+            if href.StartsWith("http", StringComparison.Ordinal) then
+                href
+            else
+                markdownLinkToHtml href
+
+        let title =
+            match title with
+            | Some title -> Some title
+            | None -> children |> Markdown.PlainText.fromInline |> Some
+
+        href, title
+
     let generateBooklogNotes (notes: string option) =
-        notes
-        |> function
-            | Some notes -> Html.p [ Html.raw (Parser.parseMarkdown notes) ]
-            | None -> Html.p []
+        match notes with
+        | None -> []
+        | Some notes when String.IsNullOrWhiteSpace notes -> []
+        | Some notes ->
+            match Markdown.Parser.tryParseSingleParagraph notes with
+            | Some inlines -> [ Html.p (Markdown.Html.renderInlineWith renderBooklogNoteLink inlines) ]
+            | None -> [ Html.raw (Parser.parseMarkdown notes) ]
 
     let private countReadPages (pages: string) =
         pages
@@ -454,7 +471,7 @@ module Misc =
                         Html.text log.pages
                         log.pages |> countReadPages |> Html.text
                     ]
-                    notes
+                    yield! notes
                 ])
 
         let booksOfYear =
@@ -493,7 +510,7 @@ module Misc =
             |> List.map (fun log ->
                 Html.div [
                     Attr.className "block"
-                    log.notes |> generateBooklogNotes
+                    yield! log.notes |> generateBooklogNotes
                     Html.p [
                         Attr.className "content is-small booklog-info"
                         Html.text log.date

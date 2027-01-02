@@ -173,6 +173,8 @@ module private Util =
 
     let parseMarkdown (content: string) : string = marked.parse $ content
 
+let markdownLinkToHtml = Util.mdToHtml
+
 [<RequireQualifiedAccess>]
 module Parser =
     open Yaml
