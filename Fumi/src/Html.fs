@@ -88,8 +88,7 @@ module Html =
     let text value = HtmlNode.Text value |> node
 
     /// NOTE: This bypasses escaping and is an interop escape hatch for trusted HTML from other renderers.
-    /// blog-fable temporarily uses it for Marked-rendered Markdown bodies and inline front matter titles and subtitles.
-    /// Replace those uses with Fumi nodes when the Markdown renderer supports the required syntax.
+    /// blog-fable temporarily uses it for Marked-rendered Markdown bodies while those consumers are migrated to Fumi.
     let raw value = HtmlNode.Raw value |> node
 
     let doctype = HtmlNode.Doctype |> node
@@ -109,6 +108,10 @@ module Html =
     let li = element "li"
 
     let button = element "button"
+
+    let code = element "code"
+
+    let em = element "em"
 
     let h1 = element "h1"
 
