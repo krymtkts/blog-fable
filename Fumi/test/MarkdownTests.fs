@@ -190,6 +190,25 @@ let tests =
                 "Link rendering should escape attributes and render nested content"
                 "<a href=\"/post?a=1&amp;b=2\" title=\"sample &amp; title\">sample <em>post</em></a>"
         }
+        test "inline rendering can transform link attributes using link content" {
+            let mapLink (href: string) (title: string option) (children: Markdown.Inline list) =
+                let href = href.Replace(".md", ".html")
+
+                let title =
+                    title
+                    |> Option.orElseWith (fun () -> children |> Markdown.PlainText.fromInline |> Some)
+
+                href, title
+
+            [
+                Markdown.Inline.Link("/posts/sample.md", None, [ Markdown.Inline.Text "sample post" ])
+            ]
+            |> Markdown.Html.renderInlineWith mapLink
+            |> Fumi.Html.serialize
+            |> Expect.equal
+                "Inline link rendering should allow destination and fallback title mapping without adding a paragraph"
+                "<a href=\"/posts/sample.html\" title=\"sample post\">sample post</a>"
+        }
         test "HTML rendering supports nested inline nodes" {
             [
                 Markdown.Inline.Emphasis [

@@ -442,21 +442,29 @@ module Markdown =
 
     [<RequireQualifiedAccess>]
     module Html =
-        let rec renderInline (inlines: Inline list) : HtmlProperty list =
+        let rec renderInlineWith
+            (mapLink: string -> string option -> Inline list -> string * string option)
+            (inlines: Inline list)
+            : HtmlProperty list =
             inlines
             |> List.collect (function
                 | Inline.Text text -> [ Html.text text ]
                 | Inline.CodeSpan text -> [ Html.code [ Html.text text ] ]
-                | Inline.Emphasis children -> [ Html.em (renderInline children) ]
-                | Inline.Strong children -> [ Html.strong (renderInline children) ]
+                | Inline.Emphasis children -> [ Html.em (renderInlineWith mapLink children) ]
+                | Inline.Strong children -> [ Html.strong (renderInlineWith mapLink children) ]
                 | Inline.Link(href, title, children) ->
+                    let href, title = mapLink href title children
+
                     [
                         Html.a [
                             Attr.href href
                             yield! title |> Option.map Attr.title |> Option.toList
-                            yield! renderInline children
+                            yield! renderInlineWith mapLink children
                         ]
                     ])
+
+        let renderInline inlines =
+            renderInlineWith (fun href title _ -> href, title) inlines
 
     [<RequireQualifiedAccess>]
     module PlainText =
