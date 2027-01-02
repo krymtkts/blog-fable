@@ -10,6 +10,7 @@ module Markdown =
         | CodeSpan of string
         | Emphasis of Inline list
         | Strong of Inline list
+        | Link of href: string * title: string option * children: Inline list
 
     [<RequireQualifiedAccess>]
     module Parser =
@@ -173,6 +174,85 @@ module Markdown =
 
             find start
 
+        let private findNextUnescaped (source: string) start delimiter =
+            let rec find index =
+                if index >= source.Length then
+                    None
+                elif source[index] = delimiter && not (isEscaped source index) then
+                    Some index
+                else
+                    find (index + 1)
+
+            find start
+
+        let private parseQuotedLinkTitle (quotedTitle: string) =
+            if quotedTitle.Length < 2 then
+                None
+            else
+                let lastIndex = quotedTitle.Length - 1
+
+                match quotedTitle[0], quotedTitle[lastIndex] with
+                | '"', '"'
+                | '\'', '\'' -> Some(quotedTitle.Substring(1, lastIndex - 1))
+                | _ -> None
+
+        let private parseLinkTitle (target: string) separator : Result<string option, unit> =
+            match separator with
+            | -1 -> Ok None
+            | _ ->
+                match target.Substring(separator).Trim() |> parseQuotedLinkTitle with
+                | Some title -> Ok(Some title)
+                | None -> Error()
+
+        let private isSupportedLinkHref (href: string) =
+            href.IndexOfAny [| '<'; '>'; '(' |] = -1
+
+        let private parseLinkTarget (target: string) =
+            let target = target.Trim()
+            let separator = target.IndexOfAny [| ' '; '\t' |]
+
+            let href =
+                if separator < 0 then
+                    target
+                else
+                    target.Substring(0, separator)
+
+            match parseLinkTitle target separator with
+            | Ok title when isSupportedLinkHref href -> Some(href, title)
+            | _ -> None
+
+        let private tryFindLinkSegments (source: string) index =
+            if index > 0 && source[index - 1] = '!' then
+                None
+            else
+                match findNextUnescaped source (index + 1) ']' with
+                | None -> None
+                | Some closingLabelIndex ->
+                    let targetStartIndex = closingLabelIndex + 1
+
+                    if targetStartIndex >= source.Length || source[targetStartIndex] <> '(' then
+                        None
+                    else
+                        match findNextUnescaped source (targetStartIndex + 1) ')' with
+                        | None -> None
+                        | Some closingTargetIndex ->
+                            let label = source.Substring(index + 1, closingLabelIndex - index - 1)
+
+                            let target =
+                                source.Substring(targetStartIndex + 1, closingTargetIndex - targetStartIndex - 1)
+
+                            Some(label, target, closingTargetIndex + 1)
+
+        let private parseLink (parseInline: string -> Inline list) (source: string) index =
+            match tryFindLinkSegments source index with
+            | None -> None
+            | Some(label, target, nextIndex) ->
+                match parseLinkTarget target with
+                | None -> None
+                | Some(href, title) ->
+                    parseInline label
+                    |> fun children -> Some(Inline.Link(href, title, children), nextIndex)
+
         let rec parseInline (source: string) : Inline list =
             if String.IsNullOrEmpty source then
                 []
@@ -209,6 +289,7 @@ module Markdown =
 
                     match source[index] with
                     | '`' when canOpenCodeSpan source index -> parseCodeSpan ()
+                    | '[' -> parseLink parseInline source index
                     | '*'
                     | '_' as delimiter ->
                         if canOpenStrong source index delimiter then
@@ -241,7 +322,15 @@ module Markdown =
                 | Inline.Text text -> [ Html.text text ]
                 | Inline.CodeSpan text -> [ Html.code [ Html.text text ] ]
                 | Inline.Emphasis children -> [ Html.em (renderInline children) ]
-                | Inline.Strong children -> [ Html.strong (renderInline children) ])
+                | Inline.Strong children -> [ Html.strong (renderInline children) ]
+                | Inline.Link(href, title, children) ->
+                    [
+                        Html.a [
+                            Attr.href href
+                            yield! title |> Option.map Attr.title |> Option.toList
+                            yield! renderInline children
+                        ]
+                    ])
 
     [<RequireQualifiedAccess>]
     module PlainText =
@@ -251,5 +340,6 @@ module Markdown =
                 | Inline.Text text
                 | Inline.CodeSpan text -> text
                 | Inline.Emphasis children
-                | Inline.Strong children -> fromInline children)
+                | Inline.Strong children
+                | Inline.Link(_, _, children) -> fromInline children)
             |> String.concat ""

@@ -47,6 +47,37 @@ let tests =
                 Markdown.Inline.Text " and some_name"
             ]
         }
+        test "links preserve destinations, titles, and nested label markup" {
+            Markdown.Parser.parseInline "Visit [sample *post*](/posts/sample.md \"sample title\") now"
+            |> Expect.equal "A link should retain its destination, title, and inline label" [
+                Markdown.Inline.Text "Visit "
+                Markdown.Inline.Link(
+                    "/posts/sample.md",
+                    Some "sample title",
+                    [
+                        Markdown.Inline.Text "sample "
+                        Markdown.Inline.Emphasis [ Markdown.Inline.Text "post" ]
+                    ]
+                )
+                Markdown.Inline.Text " now"
+            ]
+        }
+        test "link titles require matching quotes" {
+            Markdown.Parser.parseInline "[post](/post.md 'sample title')"
+            |> Expect.equal "Single-quoted link titles should be parsed" [
+                Markdown.Inline.Link("/post.md", Some "sample title", [ Markdown.Inline.Text "post" ])
+            ]
+
+            Markdown.Parser.parseInline "[post](/post.md unquoted title)"
+            |> Expect.equal "An unquoted link title should leave the Markdown source as literal text" [
+                Markdown.Inline.Text "[post](/post.md unquoted title)"
+            ]
+
+            Markdown.Parser.parseInline "[post](/post.md \"sample title')"
+            |> Expect.equal
+                "A link title with mismatched quote delimiters should leave the Markdown source as literal text"
+                [ Markdown.Inline.Text "[post](/post.md \"sample title')" ]
+        }
         test "emphasis can contain nested emphasis and code spans" {
             Markdown.Parser.parseInline "*outer _inner_ and `code`*"
             |> Expect.equal "Nested inline syntax should remain structured inside emphasis" [
@@ -89,6 +120,14 @@ let tests =
                 "Inline nodes should serialize as escaped text, code, and emphasis"
                 "plain &amp; &lt;text&gt;<code>code &amp; &lt;tag&gt;</code><em>subtitle</em><strong>bold</strong>"
         }
+        test "link rendering escapes attributes and preserves nested inline content" {
+            Markdown.Parser.parseInline "[sample *post*](/post?a=1&b=2 \"sample & title\")"
+            |> Markdown.Html.renderInline
+            |> Fumi.Html.serialize
+            |> Expect.equal
+                "Link rendering should escape attributes and render nested content"
+                "<a href=\"/post?a=1&amp;b=2\" title=\"sample &amp; title\">sample <em>post</em></a>"
+        }
         test "HTML rendering supports nested inline nodes" {
             [
                 Markdown.Inline.Emphasis [
@@ -110,11 +149,12 @@ let tests =
                 Markdown.Inline.CodeSpan "code"
                 Markdown.Inline.Emphasis [ Markdown.Inline.Text "subtitle" ]
                 Markdown.Inline.Strong [ Markdown.Inline.Text "bold" ]
+                Markdown.Inline.Link("/sample.md", Some "title", [ Markdown.Inline.Text "label" ])
             ]
             |> Markdown.PlainText.fromInline
             |> Expect.equal
-                "Plain-text titles should keep content without Markdown syntax"
-                "plain & <text>codesubtitlebold"
+                "Plain-text titles should keep content without Markdown syntax or link destinations"
+                "plain & <text>codesubtitleboldlabel"
         }
         test "plain-text projection recursively preserves nested inline content" {
             [
