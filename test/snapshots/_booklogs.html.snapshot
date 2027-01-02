@@ -643,7 +643,15 @@
         - /url: /blog-fable/booklogs/b-book.html
       - text: ", read count: 1, page: 81 ~ 90, pages read: 10"
     - paragraph
-    - paragraph: read again in the same day.
+    - paragraph:
+      - text: read again in the same day with
+      - strong: bold
+      - text: ","
+      - code: code
+      - text: ", and"
+      - link "sample post":
+        - /url: /blog-fable/posts/2023-03-01-sample-post.html
+      - text: .
     - paragraph
     - paragraph: 2024-02-01
     - paragraph:

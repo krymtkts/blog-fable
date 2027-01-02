@@ -17,7 +17,7 @@
   bookTitle: B book
   pages: 81 ~ 90
   notes: |
-    read again in the same day.
+    read again in the same day with **bold**, `code`, and [sample post](/blog-fable/posts/2023-03-01-sample-post.md).
 - date: 2024-02-29
   bookTitle: B book
   pages: 91 ~ 100

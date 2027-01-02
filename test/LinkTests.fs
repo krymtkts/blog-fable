@@ -132,7 +132,20 @@ let private internalLinks =
                 let! inlineCodeCount = page.Locator(".booklog-page p code").CountAsync()
 
                 inlineCodeCount
-                |> Expecto.Flip.Expect.equal "Booklog notes should preserve inline code" 1
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve inline code" 2
+
+                let! strongCount = page.Locator(".booklog-page p strong").CountAsync()
+
+                strongCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve strong text" 2
+
+                let! noteLinkCount =
+                    page
+                        .Locator("a[href='/blog-fable/posts/2023-03-01-sample-post.html'][title='sample post']")
+                        .CountAsync()
+
+                noteLinkCount
+                |> Expecto.Flip.Expect.equal "Booklog notes should preserve Markdown link title and destination" 1
 
                 let! fencedCodeCount =
                     page.Locator(".booklog-page pre > code.language-plaintext").CountAsync()
