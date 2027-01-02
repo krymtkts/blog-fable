@@ -31,6 +31,15 @@ let tests =
                 Markdown.Inline.Text " here"
             ]
         }
+        test "double emphasis delimiters parse strong text" {
+            Markdown.Parser.parseInline "A **strong** and __also strong__"
+            |> Expect.equal "Double asterisks and underscores should produce strong nodes" [
+                Markdown.Inline.Text "A "
+                Markdown.Inline.Strong [ Markdown.Inline.Text "strong" ]
+                Markdown.Inline.Text " and "
+                Markdown.Inline.Strong [ Markdown.Inline.Text "also strong" ]
+            ]
+        }
         test "underscores delimit emphasis without parsing identifier underscores" {
             Markdown.Parser.parseInline "_subtitle_ and some_name"
             |> Expect.equal "Underscore emphasis should parse without changing identifier text" [
@@ -55,10 +64,16 @@ let tests =
                 Markdown.Inline.Text "Open `code and *emphasis"
             ]
         }
-        test "escaped and unsupported emphasis delimiters remain literal text" {
-            Markdown.Parser.parseInline "\\*literal\\* and **strong**"
-            |> Expect.equal "Escaped and double emphasis delimiters should not be parsed" [
-                Markdown.Inline.Text "\\*literal\\* and **strong**"
+        test "escaped emphasis delimiters remain literal text" {
+            Markdown.Parser.parseInline "\\*literal\\*"
+            |> Expect.equal "Escaped emphasis delimiters should remain unchanged" [
+                Markdown.Inline.Text "\\*literal\\*"
+            ]
+        }
+        test "unsupported inline delimiters remain literal text" {
+            Markdown.Parser.parseInline "~~deleted~~"
+            |> Expect.equal "Unsupported inline syntax should remain literal text" [
+                Markdown.Inline.Text "~~deleted~~"
             ]
         }
         test "inline HTML rendering escapes text and emits supported elements" {
@@ -66,12 +81,13 @@ let tests =
                 Markdown.Inline.Text "plain & <text>"
                 Markdown.Inline.CodeSpan "code & <tag>"
                 Markdown.Inline.Emphasis [ Markdown.Inline.Text "subtitle" ]
+                Markdown.Inline.Strong [ Markdown.Inline.Text "bold" ]
             ]
             |> Markdown.Html.renderInline
             |> Fumi.Html.serialize
             |> Expect.equal
                 "Inline nodes should serialize as escaped text, code, and emphasis"
-                "plain &amp; &lt;text&gt;<code>code &amp; &lt;tag&gt;</code><em>subtitle</em>"
+                "plain &amp; &lt;text&gt;<code>code &amp; &lt;tag&gt;</code><em>subtitle</em><strong>bold</strong>"
         }
         test "HTML rendering supports nested inline nodes" {
             [
@@ -93,9 +109,12 @@ let tests =
                 Markdown.Inline.Text "plain & <text>"
                 Markdown.Inline.CodeSpan "code"
                 Markdown.Inline.Emphasis [ Markdown.Inline.Text "subtitle" ]
+                Markdown.Inline.Strong [ Markdown.Inline.Text "bold" ]
             ]
             |> Markdown.PlainText.fromInline
-            |> Expect.equal "Plain-text titles should keep content without Markdown syntax" "plain & <text>codesubtitle"
+            |> Expect.equal
+                "Plain-text titles should keep content without Markdown syntax"
+                "plain & <text>codesubtitlebold"
         }
         test "plain-text projection recursively preserves nested inline content" {
             [

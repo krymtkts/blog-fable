@@ -9,6 +9,7 @@ module Markdown =
         | Text of string
         | CodeSpan of string
         | Emphasis of Inline list
+        | Strong of Inline list
 
     [<RequireQualifiedAccess>]
     module Parser =
@@ -73,6 +74,63 @@ module Markdown =
                     if next = delimiter then false
                     elif delimiter = '_' then not (Char.IsLetterOrDigit next)
                     else true
+
+        let private canOpenStrong (source: string) index delimiter =
+            if index < 0 then
+                false
+            elif not (isDelimiterAt source (index + 1) delimiter) then
+                false
+            else
+                let contentStartIndex = index + 2
+
+                if contentStartIndex >= source.Length then
+                    false
+                elif isDelimiterAt source contentStartIndex delimiter then
+                    false
+                elif Char.IsWhiteSpace source[contentStartIndex] then
+                    false
+                elif index = 0 then
+                    true
+                else
+                    let previous = source[index - 1]
+
+                    if previous = delimiter then
+                        false
+                    elif delimiter = '_' && Char.IsLetterOrDigit previous then
+                        false
+                    else
+                        not (isEscaped source index)
+
+        let private canCloseStrong (source: string) index delimiter =
+            if index <= 0 then
+                false
+            elif not (isDelimiterAt source (index + 1) delimiter) then
+                false
+            else
+                let previous = source[index - 1]
+
+                if previous = delimiter then
+                    false
+                elif Char.IsWhiteSpace previous then
+                    false
+                else
+                    let afterClosingDelimiterIndex = index + 2
+
+                    if isDelimiterAt source afterClosingDelimiterIndex delimiter then
+                        false
+                    else
+                        let hasInvalidRightBoundary =
+                            if afterClosingDelimiterIndex >= source.Length then
+                                false
+                            elif delimiter = '_' then
+                                Char.IsLetterOrDigit source[afterClosingDelimiterIndex]
+                            else
+                                false
+
+                        if hasInvalidRightBoundary then
+                            false
+                        else
+                            not (isEscaped source index)
 
         let private canOpenCodeSpan (source: string) index =
             let nextIndex = index + 1
@@ -143,10 +201,22 @@ module Markdown =
                             let content = source.Substring(index + 1, closingIndex - index - 1)
                             Inline.Emphasis(parseInline content), closingIndex + 1)
 
+                    let parseStrong delimiter =
+                        findClosingDelimiter source (index + 2) delimiter canCloseStrong
+                        |> Option.map (fun closingIndex ->
+                            let content = source.Substring(index + 2, closingIndex - index - 2)
+                            Inline.Strong(parseInline content), closingIndex + 2)
+
                     match source[index] with
                     | '`' when canOpenCodeSpan source index -> parseCodeSpan ()
                     | '*'
-                    | '_' as delimiter when canOpenEmphasis source index delimiter -> parseEmphasis delimiter
+                    | '_' as delimiter ->
+                        if canOpenStrong source index delimiter then
+                            parseStrong delimiter
+                        elif canOpenEmphasis source index delimiter then
+                            parseEmphasis delimiter
+                        else
+                            None
                     | _ -> None
 
                 let mutable index = 0
@@ -170,7 +240,8 @@ module Markdown =
             |> List.collect (function
                 | Inline.Text text -> [ Html.text text ]
                 | Inline.CodeSpan text -> [ Html.code [ Html.text text ] ]
-                | Inline.Emphasis children -> [ Html.em (renderInline children) ])
+                | Inline.Emphasis children -> [ Html.em (renderInline children) ]
+                | Inline.Strong children -> [ Html.strong (renderInline children) ])
 
     [<RequireQualifiedAccess>]
     module PlainText =
@@ -179,5 +250,6 @@ module Markdown =
             |> List.map (function
                 | Inline.Text text
                 | Inline.CodeSpan text -> text
-                | Inline.Emphasis children -> fromInline children)
+                | Inline.Emphasis children
+                | Inline.Strong children -> fromInline children)
             |> String.concat ""

@@ -113,6 +113,8 @@ module Html =
 
     let em = element "em"
 
+    let strong = element "strong"
+
     let h1 = element "h1"
 
     let h2 = element "h2"
