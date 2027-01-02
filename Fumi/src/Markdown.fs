@@ -13,6 +13,11 @@ module Markdown =
         | Link of href: string * title: string option * children: Inline list
 
     [<RequireQualifiedAccess>]
+    type private UnsupportedInlineSyntaxHandling =
+        | PreserveAsText
+        | RejectInput
+
+    [<RequireQualifiedAccess>]
     module Parser =
         let private isEscaped (source: string) index =
             let rec countBackslashes position count =
@@ -48,8 +53,8 @@ module Markdown =
 
                 if previous = delimiter then
                     false
-                elif delimiter = '_' then
-                    not (Char.IsLetterOrDigit previous)
+                elif delimiter = '_' && Char.IsLetterOrDigit previous then
+                    false
                 else
                     true
 
@@ -73,7 +78,7 @@ module Markdown =
                     let next = source[nextIndex]
 
                     if next = delimiter then false
-                    elif delimiter = '_' then not (Char.IsLetterOrDigit next)
+                    elif delimiter = '_' && Char.IsLetterOrDigit next then false
                     else true
 
         let private canOpenStrong (source: string) index delimiter =
@@ -243,7 +248,7 @@ module Markdown =
 
                             Some(label, target, closingTargetIndex + 1)
 
-        let private parseLink (parseInline: string -> Inline list) (source: string) index =
+        let private parseLink (parseInline: string -> Inline list option) (source: string) index =
             match tryFindLinkSegments source index with
             | None -> None
             | Some(label, target, nextIndex) ->
@@ -251,11 +256,130 @@ module Markdown =
                 | None -> None
                 | Some(href, title) ->
                     parseInline label
-                    |> fun children -> Some(Inline.Link(href, title, children), nextIndex)
+                    |> Option.map (fun children -> Inline.Link(href, title, children), nextIndex)
 
-        let rec parseInline (source: string) : Inline list =
+        let private maximumAtxHeadingLevel = 6
+
+        let private isAtxHeading (text: string) =
+            let headingLevel = text |> Seq.takeWhile ((=) '#') |> Seq.length
+
+            if headingLevel = 0 || headingLevel > maximumAtxHeadingLevel then
+                false
+            elif headingLevel = text.Length then
+                true
+            else
+                Char.IsWhiteSpace text[headingLevel]
+
+        let private isIndentedCode (source: string) =
+            let indentation = source |> Seq.takeWhile Char.IsWhiteSpace |> Seq.length
+            indentation >= 4 || source.StartsWith("\t", StringComparison.Ordinal)
+
+        let private isFencedCode (text: string) =
+            text.StartsWith("```", StringComparison.Ordinal)
+            || text.StartsWith("~~~", StringComparison.Ordinal)
+
+        let private isUnorderedListItem (text: string) =
+            if text.Length <= 1 then
+                false
+            else
+                Char.IsWhiteSpace text[1]
+
+        let private isThematicBreak marker (text: string) =
+            let markers = text |> Seq.filter (Char.IsWhiteSpace >> not) |> Seq.toArray
+
+            markers.Length >= 3 && Array.forall ((=) marker) markers
+
+        let private isOrderedListItem (text: string) =
+            let digitCount = text |> Seq.takeWhile Char.IsDigit |> Seq.length
+
+            if digitCount = 0 || digitCount + 1 >= text.Length then
+                false
+            else
+                match text[digitCount] with
+                | '.'
+                | ')' -> Char.IsWhiteSpace text[digitCount + 1]
+                | _ -> false
+
+        let private isBlockParagraph (source: string) =
+            if String.IsNullOrWhiteSpace source then
+                false
+            elif isIndentedCode source then
+                true
+            else
+                let text = source.TrimStart()
+
+                if isFencedCode text then
+                    true
+                else
+                    match text[0] with
+                    | '>' -> true
+                    | '#' -> isAtxHeading text
+                    | '-'
+                    | '+'
+                    | '*' -> isUnorderedListItem text || isThematicBreak text[0] text
+                    | _ -> isOrderedListItem text
+
+        let private parseCodeSpan (source: string) index =
+            findClosingCodeSpan source (index + 1)
+            |> Option.map (fun closingIndex ->
+                Inline.CodeSpan(source.Substring(index + 1, closingIndex - index - 1)), closingIndex + 1)
+
+        let private parseEmphasis (parseInline: string -> Inline list option) (source: string) index delimiter =
+            findClosingDelimiter source (index + 1) delimiter canCloseEmphasis
+            |> Option.bind (fun closingIndex ->
+                let content = source.Substring(index + 1, closingIndex - index - 1)
+
+                parseInline content
+                |> Option.map (fun children -> Inline.Emphasis children, closingIndex + 1))
+
+        let private parseStrong (parseInline: string -> Inline list option) (source: string) index delimiter =
+            findClosingDelimiter source (index + 2) delimiter canCloseStrong
+            |> Option.bind (fun closingIndex ->
+                let content = source.Substring(index + 2, closingIndex - index - 2)
+
+                parseInline content
+                |> Option.map (fun children -> Inline.Strong children, closingIndex + 2))
+
+        let private tryParseAt (parseInline: string -> Inline list option) (source: string) index =
+            match source[index] with
+            | '`' ->
+                if canOpenCodeSpan source index then
+                    parseCodeSpan source index
+                else
+                    None
+            | '[' -> parseLink parseInline source index
+            | '*'
+            | '_' as delimiter ->
+                if canOpenStrong source index delimiter then
+                    parseStrong parseInline source index delimiter
+                elif canOpenEmphasis source index delimiter then
+                    parseEmphasis parseInline source index delimiter
+                else
+                    None
+            | _ -> None
+
+        let private isRepeatedDelimiterAt (source: string) index delimiter =
+            isDelimiterAt source (index + 1) delimiter
+            && isDelimiterAt source (index + 2) delimiter
+
+        let private isUnsupportedAt (source: string) index =
+            match source[index] with
+            | '['
+            | '\\'
+            | '<'
+            | '>' -> true
+            | '!' -> isDelimiterAt source (index + 1) '['
+            | '~' -> isDelimiterAt source (index + 1) '~'
+            | '*' -> isRepeatedDelimiterAt source index '*'
+            | '_' -> isRepeatedDelimiterAt source index '_'
+            | _ -> false
+
+        let rec private parseInlineCore
+            (unsupportedSyntaxHandling: UnsupportedInlineSyntaxHandling)
+            (source: string)
+            : Inline list option =
             if String.IsNullOrEmpty source then
-                []
+                Some []
             else
                 let inlines = ResizeArray<Inline>()
                 let text = StringBuilder()
@@ -269,50 +393,52 @@ module Markdown =
                     flushText ()
                     inlines.Add inlineNode
 
-                let tryParseAt index =
-                    let parseCodeSpan () =
-                        findClosingCodeSpan source (index + 1)
-                        |> Option.map (fun closingIndex ->
-                            Inline.CodeSpan(source.Substring(index + 1, closingIndex - index - 1)), closingIndex + 1)
+                let parseNestedInline = parseInlineCore unsupportedSyntaxHandling
 
-                    let parseEmphasis delimiter =
-                        findClosingDelimiter source (index + 1) delimiter canCloseEmphasis
-                        |> Option.map (fun closingIndex ->
-                            let content = source.Substring(index + 1, closingIndex - index - 1)
-                            Inline.Emphasis(parseInline content), closingIndex + 1)
+                let rec parseFrom index =
+                    if index >= source.Length then
+                        flushText ()
+                        inlines |> List.ofSeq |> Some
+                    else
+                        match tryParseAt parseNestedInline source index with
+                        | Some(inlineNode, nextIndex) ->
+                            addInline inlineNode
+                            parseFrom nextIndex
+                        | None ->
+                            match unsupportedSyntaxHandling, isUnsupportedAt source index with
+                            | UnsupportedInlineSyntaxHandling.RejectInput, true -> None
+                            | _ ->
+                                text.Append source[index] |> ignore
+                                parseFrom (index + 1)
 
-                    let parseStrong delimiter =
-                        findClosingDelimiter source (index + 2) delimiter canCloseStrong
-                        |> Option.map (fun closingIndex ->
-                            let content = source.Substring(index + 2, closingIndex - index - 2)
-                            Inline.Strong(parseInline content), closingIndex + 2)
+                parseFrom 0
 
-                    match source[index] with
-                    | '`' when canOpenCodeSpan source index -> parseCodeSpan ()
-                    | '[' -> parseLink parseInline source index
-                    | '*'
-                    | '_' as delimiter ->
-                        if canOpenStrong source index delimiter then
-                            parseStrong delimiter
-                        elif canOpenEmphasis source index delimiter then
-                            parseEmphasis delimiter
-                        else
-                            None
-                    | _ -> None
+        let parseInline (source: string) : Inline list =
+            parseInlineCore UnsupportedInlineSyntaxHandling.PreserveAsText source
+            |> Option.defaultValue [ Inline.Text source ]
 
-                let mutable index = 0
+        let private removeFinalLineEnding (source: string) =
+            if String.IsNullOrEmpty source then
+                source
+            elif source.EndsWith("\r\n", StringComparison.Ordinal) then
+                source.Substring(0, source.Length - 2)
+            elif
+                source.EndsWith("\n", StringComparison.Ordinal)
+                || source.EndsWith("\r", StringComparison.Ordinal)
+            then
+                source.Substring(0, source.Length - 1)
+            else
+                source
 
-                while index < source.Length do
-                    match tryParseAt index with
-                    | Some(inlineNode, nextIndex) ->
-                        addInline inlineNode
-                        index <- nextIndex
-                    | None ->
-                        text.Append source[index] |> ignore
-                        index <- index + 1
+        let tryParseSingleParagraph (source: string) : Inline list option =
+            let source = removeFinalLineEnding source
 
-                flushText ()
-                List.ofSeq inlines
+            if String.IsNullOrEmpty source then
+                Some []
+            elif source.IndexOfAny [| '\r'; '\n' |] >= 0 || isBlockParagraph source then
+                None
+            else
+                parseInlineCore UnsupportedInlineSyntaxHandling.RejectInput source
 
     [<RequireQualifiedAccess>]
     module Html =

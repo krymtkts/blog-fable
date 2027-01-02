@@ -78,6 +78,61 @@ let tests =
                 "A link title with mismatched quote delimiters should leave the Markdown source as literal text"
                 [ Markdown.Inline.Text "[post](/post.md \"sample title')" ]
         }
+        test "single-paragraph parser accepts supported inline syntax" {
+            Markdown.Parser.tryParseSingleParagraph "Read **bold** and [a link](/page.md)."
+            |> Expect.equal
+                "Supported inline syntax should produce one paragraph AST"
+                (Some [
+                    Markdown.Inline.Text "Read "
+                    Markdown.Inline.Strong [ Markdown.Inline.Text "bold" ]
+                    Markdown.Inline.Text " and "
+                    Markdown.Inline.Link("/page.md", None, [ Markdown.Inline.Text "a link" ])
+                    Markdown.Inline.Text "."
+                ])
+        }
+        test "single-paragraph parser accepts one final line ending" {
+            for source in [ "Read a note.\n"; "Read a note.\r\n"; "Read a note.\r" ] do
+                Markdown.Parser.tryParseSingleParagraph source
+                |> Expect.equal
+                    $"A single final line ending should not turn one paragraph into a block: %s{source}"
+                    (Some [ Markdown.Inline.Text "Read a note." ])
+        }
+        test "single-paragraph parser rejects block Markdown and unsupported inline syntax" {
+            [
+                "#"
+                "## heading"
+                "######"
+                "# heading"
+                "> quote"
+                "- list item"
+                "+ list item"
+                "* list item"
+                "1. list item"
+                "1) list item"
+                "---"
+                "* * *"
+                "    indented code"
+                "~~~fsharp"
+                "```fsharp\nlet value = 1\n```"
+                "first line\nsecond line"
+                "single paragraph\n\n"
+                "![image](/image.png)"
+                "~~deleted~~"
+                "<strong>raw HTML</strong>"
+                "[reference][id]"
+            ]
+            |> List.iter (fun source ->
+                Markdown.Parser.tryParseSingleParagraph source
+                |> Expect.equal $"Unsupported Markdown should be left to another renderer: %s{source}" None)
+        }
+        test "single-paragraph parser preserves text that resembles an invalid heading" {
+            [ "#heading"; "####### heading" ]
+            |> List.iter (fun source ->
+                Markdown.Parser.tryParseSingleParagraph source
+                |> Expect.equal
+                    $"Heading-like plain text should remain a paragraph: %s{source}"
+                    (Some [ Markdown.Inline.Text source ]))
+        }
         test "emphasis can contain nested emphasis and code spans" {
             Markdown.Parser.parseInline "*outer _inner_ and `code`*"
             |> Expect.equal "Nested inline syntax should remain structured inside emphasis" [
@@ -105,6 +160,13 @@ let tests =
             Markdown.Parser.parseInline "~~deleted~~"
             |> Expect.equal "Unsupported inline syntax should remain literal text" [
                 Markdown.Inline.Text "~~deleted~~"
+            ]
+        }
+        test "inline parsing keeps unsupported HTML literal beside supported syntax" {
+            Markdown.Parser.parseInline "*bold* and <strong>"
+            |> Expect.equal "Unsupported HTML should remain text without discarding parsed emphasis" [
+                Markdown.Inline.Emphasis [ Markdown.Inline.Text "bold" ]
+                Markdown.Inline.Text " and <strong>"
             ]
         }
         test "inline HTML rendering escapes text and emits supported elements" {
